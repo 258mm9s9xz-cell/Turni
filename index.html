@@ -2530,7 +2530,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var pres = { profiles: [], custom: [] };   /* Presenze (solo lettura) */
   var turniPeople = [];                      /* persone dei Turni (solo lettura) */
   var st = { v: 2, sections: defaultSections(), selected: [], people: {}, autoSeen: {} };
-  var ref = null, saveTimer = null, dirty = false, writing = false, presLoaded = false, mineLoaded = false;
+  var ref = null, saveTimer = null, dirty = false, writing = false, presLoaded = false, mineLoaded = false, localMode = false;
 
   /* ---- persone: prima quelle dei Turni, poi le altre delle Presenze ---- */
   function allPeople() {
@@ -2593,8 +2593,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* ---- salvataggio ---- */
   function setSave(text, err) { saveEl.textContent = text || ''; saveEl.className = 'fr-save' + (err ? ' err' : ''); }
   function scheduleSave() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600); }
+  var LSF = 'ferie-state-v1';
+  function lsSave() { try { localStorage.setItem(LSF, JSON.stringify(st)); } catch (e) {} }
   function flush() {
-    if (!ref) return;
+    if (mineLoaded) lsSave();
+    if (!ref) { if (localMode) { dirty = false; setSave('Salvato su questo dispositivo.'); setTimeout(function () { if (saveEl.textContent === 'Salvato su questo dispositivo.') setSave(''); }, 1800); } return; }
     if (writing) { saveTimer = setTimeout(flush, 400); return; }
     writing = true;
     var data = JSON.parse(JSON.stringify(st));
@@ -3441,14 +3444,28 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       };
       if (!secs.length && ref) scheduleSave();
     }
-    mineLoaded = true;
+    mineLoaded = true; lsSave();
     reconcile(); renderAll();
   }
 
-  if (window.claude && window.claude.use) {
+  function lsRead(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function feedLocal() {
+    takePresenze(lsRead('registro-presenze-v1'));
+    var t = null; try { t = localStorage.getItem('turni-settimanali-v3'); } catch (e) {}
+    takeTurni(t ? { json: t } : null);
+  }
+  function startLocal() {
+    localMode = true; ref = null;
+    feedLocal(); takeMine(lsRead(LSF));
+    window.addEventListener('hashchange', function () { if (/ferie/.test(location.hash)) { feedLocal(); } });
+    window.addEventListener('pageshow', feedLocal);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) feedLocal(); });
+  }
+  if (!(window.claude && window.claude.use)) { startLocal(); }
+  else {
     Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
       var db = r[0], user = r[1];
-      if (!db) { setSave('Per tenere il conto serve l\'archivio condiviso, che qui non è disponibile.', true); return; }
+      if (!db) { startLocal(); return; }
       ref = db.doc('ferie/state');
       db.doc('tracker/state').onSnapshot(function (snap) {
         takePresenze(snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null);
@@ -3465,7 +3482,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         if (dirty || writing) return;
         takeMine(snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null);
       }, function () { setSave('Non riesco a leggere i saldi salvati.', true); });
-    }, function () {});
+    }, function () { startLocal(); });
   }
   if (window.__attivi) {
     window.__attivi.longPress(document.getElementById('fr-people'), '.fr-chip', function (b) { window.__attivi.deactivate(b.getAttribute('data-name')); });
@@ -7016,7 +7033,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var $ = function (i) { return document.getElementById(i); };
   var COL = 'wkbackup', WEEK = 7 * 864e5;
   var DOCS = { tracker: 'tracker/state', ferie: 'ferie/state', attivi: 'attivi/state' };
-  var COLS_MAIN = ['scadenze'], COLS_MEDIA = ['links', 'icons'];
+  var COLS_MAIN = ['scadenze', 'paydata'], COLS_MEDIA = ['links', 'icons'];
   function env() {
     if (!(window.claude && window.claude.use)) return Promise.resolve(null);
     return Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
@@ -7183,8 +7200,40 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 /* Esporta / importa backup su file: contiene tutti i dati salvati sul dispositivo e, se disponibile, quelli dell'account. */
 (function () {
   var $ = function (i) { return document.getElementById(i); };
-  var APP = 'turni-hub-backup', pending = null;
+  var APP = 'turni-hub-backup', pending = null, lastData = null;
   function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  /* senza account (PWA): i dati dell'archivio presenti nel file diventano dati salvati sul dispositivo */
+  function dbToLs(d, out) {
+    var m = d.db && d.db.main, md = d.db && d.db.media; if (!m) return;
+    var docs = m.docs || {}, cols = m.cols || {};
+    function vals(o) { return Object.keys(o || {}).map(function (k) { var v = o[k]; if (v && typeof v === 'object' && !v.id) v.id = k; return v; }); }
+    if (docs.turni && docs.turni.json) out['turni-settimanali-v3'] = docs.turni.json;
+    if (docs.tracker) out['registro-presenze-v1'] = JSON.stringify(docs.tracker);
+    if (docs.ferie) out['ferie-state-v1'] = JSON.stringify(docs.ferie);
+    if (docs.attivi && Array.isArray(docs.attivi.names)) out['attivi-v1'] = JSON.stringify(docs.attivi.names);
+    if (cols.scadenze) out['scadenze-v1'] = JSON.stringify(vals(cols.scadenze));
+    if (cols.paydata && cols.paydata.all && cols.paydata.all.map) out['wk-paydata'] = cols.paydata.all.map;
+    if (md) {
+      if (md.cols && md.cols.links) out['hub-links'] = JSON.stringify(vals(md.cols.links));
+      if (md.cols && md.cols.icons) out['hub-icons'] = JSON.stringify(md.cols.icons);
+      if (md.docs && md.docs.logo && md.docs.logo.data) out['hub-logo'] = md.docs.logo.data;
+    }
+  }
+  function jp(x) { try { return JSON.parse(x); } catch (e) { return null; } }
+  function summary(d) {
+    var L = [], ls = d.ls || {}, db = d.db && d.db.main, T = jp(ls['turni-settimanali-v3']), P = jp(ls['registro-presenze-v1']);
+    if (!T && db && db.docs && db.docs.turni) T = jp(db.docs.turni.json);
+    if (!P && db && db.docs && db.docs.tracker) P = db.docs.tracker;
+    if (T && T.people) { var nc = 0; try { nc = Object.keys(T.cells || {}).filter(function (k) { return T.cells[k]; }).length; } catch (e) {} L.push('Dipendenti: ' + T.people.length + ' (' + T.people.map(function (p) { return p.name; }).join(', ') + ')'); L.push('Turni della settimana' + (T.weekStart ? ' del ' + T.weekStart.split('-').reverse().join('/') : '') + ': ' + nc + ' assegnati, ' + (T.shifts ? T.shifts.length : 0) + ' tipi di turno, ' + ((T.presets || []).length) + ' orari salvati'); }
+    else L.push('Dipendenti e turni: nessun dato');
+    if (P && P.profiles) { var nd = 0; P.profiles.forEach(function (p) { nd += Object.keys(p.days || {}).length; }); L.push('Registro presenze: ' + nd + ' giorni compilati su ' + P.profiles.length + ' profili'); } else L.push('Registro presenze: nessun dato');
+    var fe = db && db.docs && db.docs.ferie; if (fe) L.push('Ferie e permessi: saldi inclusi'); else if (d.db) L.push('Ferie e permessi: nessun saldo salvato');
+    var sc = db && db.cols && db.cols.scadenze ? Object.keys(db.cols.scadenze).length : (jp(ls['scadenze-v1']) || []).length; L.push('Scadenze (Da fare): ' + sc);
+    var lk = db && db.media ? 0 : 0; L.push('Dati busta paga: ' + ((jp(ls['wk-paydata']) && Object.keys(jp(ls['wk-paydata'])).length) || (db && db.cols && db.cols.paydata && Object.keys(db.cols.paydata).length) ? 'inclusi' : 'nessuno'));
+    L.push('Contenuto del dispositivo: ' + Object.keys(ls).length + ' voci' + (d.db ? ' + dati dell’account' : ''));
+    return L;
+  }
+  function info(title, lines, btn) { document.querySelector('#mn-imp h2').textContent = title; var p = $('imp-t'); p.textContent = ''; lines.forEach(function (x, i) { if (i) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(x)); }); $('imp-yes').hidden = true; $('imp-no').textContent = btn; window.__mnPanel('imp'); }
   function dayStr() { var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
   function fmtAt(t) { try { return new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(t); } }
   function say(b, txt, t0) { b.textContent = txt; setTimeout(function () { b.disabled = false; b.textContent = t0; }, 2200); }
@@ -7200,10 +7249,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var b = this, t0 = 'Esporta backup su file'; b.disabled = true; b.textContent = 'Preparo il file…';
     var snap = (window.__backup && window.__backup.snap) ? window.__backup.snap().catch(function () { return null; }) : Promise.resolve(null);
     snap.then(function (db) {
-      var at = Date.now(), data = { app: APP, version: 1, at: at, ls: lsDump(), db: db || null };
+      var at = Date.now(), data = { app: APP, version: 1, at: at, ls: lsDump(), db: db || null }; data.riepilogo = summary(data); lastData = data;
       var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
       return saveBlob('backup-turni-' + dayStr() + '.json', blob);
-    }).then(function () { say(b, 'Backup esportato ✓', t0); }, function (e) { say(b, (e && e.code === 'declined') ? t0 : 'Esportazione non riuscita', t0); if (e && e.code === 'declined') { b.disabled = false; b.textContent = t0; } });
+    }).then(function () { b.disabled = false; b.textContent = t0; info('Backup esportato', summary(lastData), 'Chiudi'); }, function (e) { say(b, (e && e.code === 'declined') ? t0 : 'Esportazione non riuscita', t0); if (e && e.code === 'declined') { b.disabled = false; b.textContent = t0; } });
   });
   $('mn-bki').addEventListener('click', function () { $('mn-bkf').value = ''; $('mn-bkf').click(); });
   $('mn-bkf').addEventListener('change', function () {
@@ -7211,10 +7260,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var r = new FileReader();
     r.onload = function () {
       var d = null; try { d = JSON.parse(String(r.result)); } catch (e) {}
-      if (!d || d.app !== APP || !d.ls || typeof d.ls !== 'object') { $('imp-t').textContent = 'Questo file non è un backup valido di questa app.'; $('imp-yes').hidden = true; pending = null; window.__mnPanel('imp'); document.querySelector('#mn-imp h2').textContent = 'File non valido'; return; }
-      pending = d; $('imp-yes').hidden = false; document.querySelector('#mn-imp h2').textContent = 'Importare questo backup?';
-      $('imp-t').textContent = 'Backup del ' + fmtAt(d.at) + '. Tutti i dati attuali (dipendenti, turni, presenze, ferie, scadenze e collegamenti) saranno sostituiti con quelli del file. Prima, se possibile, creo una copia di sicurezza dei dati di adesso.';
-      window.__mnPanel('imp');
+      if (!d || d.app !== APP || !d.ls || typeof d.ls !== 'object') { $('imp-t').textContent = 'Questo file non è un backup valido di questa app.'; $('imp-yes').hidden = true; $('imp-no').textContent = 'Chiudi'; pending = null; window.__mnPanel('imp'); document.querySelector('#mn-imp h2').textContent = 'File non valido'; return; }
+      pending = d; document.querySelector('#mn-imp h2').textContent = 'Importare questo backup?';
+      var lines = ['Backup del ' + fmtAt(d.at) + '. Il file contiene:'].concat(summary(d), ['Tutti i dati attuali saranno sostituiti. Prima, se possibile, creo una copia di sicurezza dei dati di adesso.']);
+      var p = $('imp-t'); p.textContent = ''; lines.forEach(function (x, i) { if (i) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(x)); });
+      $('imp-yes').hidden = false; $('imp-no').textContent = 'No, annulla'; window.__mnPanel('imp');
     };
     r.readAsText(f);
   });
@@ -7223,8 +7273,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!pending) return;
     var d = pending; window.__mnPanel('busy'); document.querySelector('#mn-busy h2').textContent = 'Importazione in corso…';
     var hasDb = (window.__backup && window.__backup.hasDb) ? window.__backup.hasDb().catch(function () { return false; }) : Promise.resolve(false);
+    var lsOut = {}; Object.keys(d.ls).forEach(function (k) { lsOut[k] = d.ls[k]; });
     hasDb.then(function (ok) {
-      if (!ok) return;
+      if (!ok) { dbToLs(d, lsOut); return; }
       if (d.db && d.db.main) return window.__backup.applyFile(d.db.main, d.db.media || null, false);
       /* file creato da una copia senza account: porto nell'account i dati principali */
       var b = { docs: {}, cols: null }, tj = d.ls['turni-settimanali-v3'], pj = d.ls['registro-presenze-v1'];
@@ -7232,7 +7283,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       try { if (pj) b.docs.tracker = JSON.parse(pj); } catch (e) {}
       return window.__backup.applyFile(b, null, true);
     }).then(function () {
-      try { localStorage.clear(); Object.keys(d.ls).forEach(function (k) { localStorage.setItem(k, d.ls[k]); }); } catch (e) {}
+      try { localStorage.clear(); Object.keys(lsOut).forEach(function (k) { localStorage.setItem(k, lsOut[k]); }); } catch (e) {}
       location.hash = ''; location.reload();
     }, function () { document.querySelector('#mn-busy h2').textContent = 'Importazione non riuscita'; setTimeout(function () { window.__mnPanel('main'); }, 1800); });
   });
