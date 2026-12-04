@@ -32,13 +32,19 @@
     padding-left: max(6px, env(safe-area-inset-left, 0px));
     padding-right: max(6px, env(safe-area-inset-right, 0px));
   }
+  #hb-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: flex-start; pointer-events: none;
+    padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(to top, var(--bg) 40%, transparent); }
+  #hb-bar[hidden] { display: none !important; }
+  #hb-bar .homebtn { pointer-events: auto; height: 40px; padding: 0 16px 0 12px; background: var(--bg); border-color: var(--chip-line); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  #v-presenze, #v-turni, #v-ferie, #v-scadenze { padding-bottom: 72px; }
   .homebtn {
     display: inline-flex; align-items: center; gap: 4px; width: auto; height: 34px; padding: 0 12px 0 8px; border-radius: 10px;
     border: 1px solid var(--chip-line); background: transparent; color: var(--fg);
     font: inherit; font-weight: 700; font-size: 14px; line-height: 1; letter-spacing: .02em; cursor: pointer;
   }
   .homebtn svg { width: 16px; height: 16px; flex: none; }
-  .homeunder { margin-top: 10px; display: flex; }
+  .homeunder { display: none !important; }
   .homebtn:hover { border-color: var(--accent); color: var(--accent); }
   button.app { appearance: none; -webkit-appearance: none; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
   h2, p { margin: 0; }
@@ -579,6 +585,7 @@
   </div>
 </main>
 </section>
+<div id="hb-bar" hidden><button type="button" class="homebtn" data-tab="home" aria-label="Torna alla Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button></div>
 <section id="v-presenze" class="view" hidden>
   <div id="host-presenze"></div>
 </section>
@@ -755,7 +762,7 @@
   <div class="sc-pv" id="sc-pv" hidden role="dialog" aria-modal="true" aria-label="Foto"><button type="button" class="ghost" id="sc-pvx">Chiudi</button></div>
 </section>
 <template id="tpl-presenze"><style>
-.homeunder{margin-top:10px;display:flex}
+.homeunder{display:none!important}
 .homebtn{display:inline-flex;align-items:center;gap:4px;width:auto;height:34px;padding:0 12px 0 8px;border-radius:10px;border:1px solid var(--chip-line,rgba(255,255,255,.22));background:transparent;color:var(--fg,#fff);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .homebtn svg{width:16px;height:16px;flex:none}
 
@@ -1149,7 +1156,7 @@ img{max-width:100%}
 </div>
 </div></template>
 <template id="tpl-turni"><style>
-.homeunder{margin-top:10px;display:flex}
+.homeunder{display:none!important}
 .homebtn{display:inline-flex;align-items:center;gap:4px;width:auto;height:34px;padding:0 12px 0 8px;border-radius:10px;border:1px solid var(--chip-line,rgba(255,255,255,.22));background:transparent;color:var(--fg,#fff);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .homebtn svg{width:16px;height:16px;flex:none}
 
@@ -2022,6 +2029,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (VIEWS.indexOf(name) < 0) name = 'home';
     if (openToday) tryOpenToday(0);
     VIEWS.forEach(function (v) { document.getElementById('v-' + v).hidden = (v !== name); });
+    var hbb = document.getElementById('hb-bar'); if (hbb) hbb.hidden = (name === 'home');
     tabs.forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
