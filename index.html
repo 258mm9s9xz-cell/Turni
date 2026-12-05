@@ -59,7 +59,7 @@
   .hero { display: flex; align-items: center; gap: 14px; }
   .brand { flex: none; display: block; width: min(41vw, 190px); height: auto; border-radius: 16px; box-shadow: 0 10px 24px rgba(3, 8, 16, .45); }
   .brandw { position: relative; flex: none; width: min(41vw, 190px); }
-  .brandw .brand { width: 100%; max-height: 130px; object-fit: contain; }
+  .brandw .brand { width: 100%; height: auto; aspect-ratio: 640 / 356; max-height: 130px; object-fit: contain; }
   .brand-b { position: absolute; right: -6px; bottom: -6px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1.5px solid var(--chip-line, #3a4a66); background: var(--panel, #1a2438); color: #fff; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
   .brand-b svg { width: 16px; height: 16px; }
   .brand { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; transition: transform .15s; }
@@ -484,7 +484,7 @@
     var S = JSON.parse(localStorage.getItem('sec-v1') || 'null');
     if (S && (S.pin || S.face)) {
       var a = +localStorage.getItem('sec-act') || 0;
-      if (Date.now() - a > (S.mins || 5) * 60000) document.getElementById('sec-lock').hidden = false;
+      if (!sessionStorage.getItem('sec-s') || Date.now() - a > (S.mins || 5) * 60000) document.getElementById('sec-lock').hidden = false;
     }
   } catch (e) {}
 })();
@@ -493,7 +493,7 @@
 <main class="wrap">
   <header class="hero">
     <button type="button" class="mn-gear" id="mn-gear" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-    <div class="brandw"><img class="brand" id="brand" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 356%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232b3a55%22/%3E%3Cstop offset=%221%22 stop-color=%22%2318223a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22640%22 height=%22356%22 rx=%2240%22 fill=%22url(%23g)%22/%3E%3Crect x=%2224%22 y=%2224%22 width=%22592%22 height=%22308%22 rx=%2228%22 fill=%22none%22 stroke=%22%235aa0f2%22 stroke-opacity=%22.45%22 stroke-width=%224%22 stroke-dasharray=%2216 14%22/%3E%3Cg fill=%22none%22 stroke=%22%238fb8ee%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%22270%22 y=%22110%22 width=%22100%22 height=%2280%22 rx=%2214%22/%3E%3Ccircle cx=%22300%22 cy=%22140%22 r=%229%22/%3E%3Cpath d=%22M276 184l32-30 24 22 14-12 24 20%22/%3E%3C/g%3E%3Ctext x=%22320%22 y=%22238%22 text-anchor=%22middle%22 font-family=%22Inter,Arial,sans-serif%22 font-size=%2234%22 font-weight=%22700%22 fill=%22%23b9cbe6%22%3EIl tuo logo%3C/text%3E%3Ctext x=%22320%22 y=%22282%22 text-anchor=%22middle%22 font-family=%22Inter,Arial,sans-serif%22 font-size=%2226%22 fill=%22%238fa3c2%22%3Etieni premuto per scegliere%3C/text%3E%3C/svg%3E" alt="Logo" data-ph="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 356%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232b3a55%22/%3E%3Cstop offset=%221%22 stop-color=%22%2318223a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22640%22 height=%22356%22 rx=%2240%22 fill=%22url(%23g)%22/%3E%3Crect x=%2224%22 y=%2224%22 width=%22592%22 height=%22308%22 rx=%2228%22 fill=%22none%22 stroke=%22%235aa0f2%22 stroke-opacity=%22.45%22 stroke-width=%224%22 stroke-dasharray=%2216 14%22/%3E%3Cg fill=%22none%22 stroke=%22%238fb8ee%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%22270%22 y=%22110%22 width=%22100%22 height=%2280%22 rx=%2214%22/%3E%3Ccircle cx=%22300%22 cy=%22140%22 r=%229%22/%3E%3Cpath d=%22M276 184l32-30 24 22 14-12 24 20%22/%3E%3C/g%3E%3Ctext x=%22320%22 y=%22238%22 text-anchor=%22middle%22 font-family=%22Inter,Arial,sans-serif%22 font-size=%2234%22 font-weight=%22700%22 fill=%22%23b9cbe6%22%3EIl tuo logo%3C/text%3E%3Ctext x=%22320%22 y=%22282%22 text-anchor=%22middle%22 font-family=%22Inter,Arial,sans-serif%22 font-size=%2226%22 fill=%22%238fa3c2%22%3Etieni premuto per scegliere%3C/text%3E%3C/svg%3E"><input type="file" id="brand-file" accept="image/*" hidden></div>
+    <div class="brandw"><img class="brand" id="brand" src="data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22640%22%20height=%22356%22%20viewBox=%220%200%20640%20356%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22bg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%231B2D4A%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230A121F%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22rg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%236CB0FF%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2346D1A5%22/%3E%3C/linearGradient%3E%3CradialGradient%20id=%22gl%22%20cx=%22.3%22%20cy=%22.2%22%20r=%22.9%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%235AA0F2%22%20stop-opacity=%22.28%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%235AA0F2%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%22640%22%20height=%22356%22%20rx=%2240%22%20fill=%22url%28%23bg%29%22/%3E%3Crect%20width=%22640%22%20height=%22356%22%20rx=%2240%22%20fill=%22url%28%23gl%29%22/%3E%3Cellipse%20cx=%22320%22%20cy=%22178%22%20rx=%2284%22%20ry=%22100%22%20fill=%22none%22%20stroke=%22url%28%23rg%29%22%20stroke-width=%2232%22/%3E%3Crect%20x=%22278%22%20y=%22144%22%20width=%2284%22%20height=%2218%22%20rx=%229%22%20fill=%22%236CB0FF%22/%3E%3Crect%20x=%22278%22%20y=%22169%22%20width=%2284%22%20height=%2218%22%20rx=%229%22%20fill=%22%2346D1A5%22/%3E%3Crect%20x=%22278%22%20y=%22194%22%20width=%2284%22%20height=%2218%22%20rx=%229%22%20fill=%22%23F2D95A%22/%3E%3C/svg%3E" alt="Logo" data-ph="data:image/svg+xml;utf8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22640%22%20height=%22356%22%20viewBox=%220%200%20640%20356%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22bg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%231B2D4A%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230A121F%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22rg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%236CB0FF%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2346D1A5%22/%3E%3C/linearGradient%3E%3CradialGradient%20id=%22gl%22%20cx=%22.3%22%20cy=%22.2%22%20r=%22.9%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%235AA0F2%22%20stop-opacity=%22.28%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%235AA0F2%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width=%22640%22%20height=%22356%22%20rx=%2240%22%20fill=%22url%28%23bg%29%22/%3E%3Crect%20width=%22640%22%20height=%22356%22%20rx=%2240%22%20fill=%22url%28%23gl%29%22/%3E%3Cellipse%20cx=%22320%22%20cy=%22178%22%20rx=%2284%22%20ry=%22100%22%20fill=%22none%22%20stroke=%22url%28%23rg%29%22%20stroke-width=%2232%22/%3E%3Crect%20x=%22278%22%20y=%22144%22%20width=%2284%22%20height=%2218%22%20rx=%229%22%20fill=%22%236CB0FF%22/%3E%3Crect%20x=%22278%22%20y=%22169%22%20width=%2284%22%20height=%2218%22%20rx=%229%22%20fill=%22%2346D1A5%22/%3E%3Crect%20x=%22278%22%20y=%22194%22%20width=%2284%22%20height=%2218%22%20rx=%229%22%20fill=%22%23F2D95A%22/%3E%3C/svg%3E"><input type="file" id="brand-file" accept="image/*" hidden></div>
     <div style="min-width:0">
       <p class="today" id="oggi"></p>
       <p class="week" id="sett"></p>
@@ -7452,7 +7452,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     help.hidden = true; drawDots();
     if (cfg.face && why !== 'noauto') setTimeout(tryFace, 250);
   }
-  function unlock() { lock.hidden = true; entry = ''; tries = 0; touchAct(); saveAct(); }
+  function unlock() { lock.hidden = true; entry = ''; tries = 0; touchAct(); saveAct(); mark(); }
+  function mark() { try { sessionStorage.setItem('sec-s', '1'); } catch (e) {} }
+  lock.addEventListener('pointerup', function (e) { if (cfg.face && !lock.hidden && !e.target.closest('.sl-k') && !e.target.closest('#sl-face')) tryFace(); });
   function pressDigit(k) {
     if (busy) return;
     if (Date.now() < waitUntil) { msg.textContent = 'Troppi tentativi. Riprova tra ' + Math.ceil((waitUntil - Date.now()) / 1000) + ' s.'; return; }
@@ -7495,7 +7497,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (Date.now() - a > cfg.mins * 60000) showLock(); else touchAct();
   });
   window.addEventListener('pagehide', function () { if (lock.hidden) saveAct(); });
-  if (enabled()) { if (lock.hidden) { touchAct(); saveAct(); } else showLock(); }
+  if (enabled()) { if (lock.hidden) { touchAct(); saveAct(); mark(); } else showLock(); }
 
   /* ---------- menu Sicurezza e privacy ---------- */
   var panel = $('mn-sec'), sFace = $('sec-face'), sPin = $('sec-pin'), sMins = $('sec-mins'), sMsg = $('sec-msg'), pinForm = $('sec-pinform'), pinChg = $('sec-pinchg'), minsRow = $('sec-minsrow');
@@ -7521,7 +7523,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (a !== b) { say('I due PIN non coincidono.', true); return; }
     var salt = hex(rnd(16));
     hashPin(a, salt).then(function (h) {
-      cfg.pin = { s: salt, h: h, n: a.length }; persist(); pinForm.hidden = true; refresh(); touchAct(); saveAct(); say('PIN attivato. Verrà richiesto a ogni accesso.');
+      cfg.pin = { s: salt, h: h, n: a.length }; persist(); mark(); pinForm.hidden = true; refresh(); touchAct(); saveAct(); say('PIN attivato. Verrà richiesto a ogni accesso.');
     }, function () { say('Non riesco a salvare il PIN su questo dispositivo.', true); });
   });
   sFace.addEventListener('change', function () {
@@ -7532,7 +7534,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     chk.then(function (ok) {
       if (!ok) { say('Questo dispositivo non ha Face ID o Touch ID attivo.', true); return; }
       return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Turni', id: location.hostname }, user: { id: rnd(16), name: 'utente', displayName: 'Utente' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } })
-        .then(function (cred) { cfg.face = { id: b64(cred.rawId) }; persist(); touchAct(); saveAct(); refresh(); say(cfg.pin ? 'Face ID attivato. Il PIN resta come alternativa.' : 'Face ID attivato. Consiglio di attivare anche il PIN come alternativa.'); });
+        .then(function (cred) { cfg.face = { id: b64(cred.rawId) }; persist(); mark(); touchAct(); saveAct(); refresh(); say(cfg.pin ? 'Face ID attivato. Il PIN resta come alternativa.' : 'Face ID attivato. Consiglio di attivare anche il PIN come alternativa.'); });
     }).catch(function (e) { say((e && e.name === 'NotAllowedError') ? 'Operazione annullata.' : 'Non riesco ad attivare Face ID qui.', true); });
   });
 })();
