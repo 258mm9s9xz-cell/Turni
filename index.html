@@ -32,10 +32,15 @@
     padding-left: max(6px, env(safe-area-inset-left, 0px));
     padding-right: max(6px, env(safe-area-inset-right, 0px));
   }
-  #hb-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: flex-start; pointer-events: none;
+  #hb-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 300; display: flex; justify-content: flex-start; pointer-events: none;
     padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(30px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     background: none; }
   #hb-bar[hidden] { display: none !important; }
+  #hb-bar .backbtn[hidden], #hb-bar.nohome .homebtn:not(.backbtn) { display: none !important; }
+  #hb-bar .backbtn { margin-left: 0; }
+  #hb-bar.two .homebtn { width: calc(50% - 4px); }
+  #hb-bar.two .backbtn { margin-left: 8px; }
+  .ov, .act-ov { padding-bottom: var(--bk-pad, 0px); box-sizing: border-box; }
   #hb-bar .homebtn { pointer-events: auto; height: 40px; width: 50%; justify-content: center; padding: 0 16px 0 12px; background: color-mix(in srgb, var(--bg) 45%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: color-mix(in srgb, var(--chip-line) 70%, transparent); box-shadow: none; }
   #v-presenze, #v-turni, #v-ferie, #v-scadenze { padding-bottom: 72px; }
   #hb-bar .homebtn { position: relative; height: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
@@ -124,6 +129,10 @@
     transition: border-color .15s ease, transform .15s ease;
   }
   .link:hover { border-color: var(--accent); }
+  .link { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; background-image: linear-gradient(rgba(90,160,242,.24), rgba(90,160,242,.24)); background-repeat: no-repeat; background-size: 0% 100%; }
+  .link.holding { animation: lnkfill 1s linear forwards; border-color: var(--accent); }
+  .link.armed { background-size: 100% 100%; border-color: var(--accent); }
+  @keyframes lnkfill { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
   .link:active { transform: scale(.985); }
   .globe {
     flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; overflow: hidden;
@@ -287,6 +296,11 @@
   /* dipendenti attivi: finestra di conferma alla disattivazione */
   .act-ov { position: fixed; inset: 0; z-index: 200; background: rgba(3, 8, 16, .72); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .act-ov[hidden] { display: none; }
+  .act-ov.bottom { align-items: flex-end; padding: 0; }
+  .act-ov.bottom #mn-sec { max-width: 640px; max-height: 92%; overflow-y: auto; border-radius: 24px 24px 0 0; border-bottom: 0; gap: 14px; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(84px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: mnup .18s ease-out; }
+  .act-ov.bottom #mn-sec #sec-set { min-height: 38px; height: 38px; }
+  .act-ov.bottom #mn-sec h2 { font-size: 21px; font-weight: 800; }
+  @keyframes mnup { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
   .act-box { width: 100%; max-width: 420px; background: var(--panel); color: var(--fg); border: 1.5px solid var(--line); border-radius: 20px; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
   .act-box h2 { margin: 0; font-size: 18px; }
   .act-box p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
@@ -642,7 +656,7 @@
   </div>
 </main>
 </section>
-<div id="hb-bar" hidden><button type="button" class="homebtn" data-tab="home" aria-label="Torna alla Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button></div>
+<div id="hb-bar" hidden><button type="button" class="homebtn" data-tab="home" aria-label="Torna alla Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button><button type="button" class="homebtn backbtn" id="hb-back" hidden aria-label="Indietro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Indietro</button></div>
 <section id="v-presenze" class="view" hidden>
   <div id="host-presenze"></div>
 </section>
@@ -2095,7 +2109,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (VIEWS.indexOf(name) < 0) name = 'home';
     if (openToday) tryOpenToday(0);
     VIEWS.forEach(function (v) { document.getElementById('v-' + v).hidden = (v !== name); });
-    var hbb = document.getElementById('hb-bar'); if (hbb) hbb.hidden = (name === 'home');
+    window.__hbName = name; hbUpd();
     tabs.forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -2118,6 +2132,28 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     hb.addEventListener('pointercancel', function () { down = false; });
     hb.addEventListener('touchend', function (e) { e.preventDefault(); go(); }, { passive: false });
     hb.addEventListener('click', function (e) { go(); });
+  })();
+  function hbUpd() {
+    var hbb = document.getElementById('hb-bar'), bk = document.getElementById('hb-back'); if (!hbb || !bk) return;
+    var mn = document.getElementById('mn-ov'), bz = document.getElementById('mn-busy'), tb = null;
+    try { tb = window.__turniBack && window.__turniBack.state(); } catch (e) {}
+    var mode = (tb && tb.show) ? 't' : ((mn && !mn.hidden && !(bz && !bz.hidden)) ? 'm' : '');
+    var home = (window.__hbName === 'home');
+    hbb.hidden = home && !mode; bk.hidden = !mode;
+    hbb.classList.toggle('nohome', home || !!mode); hbb.classList.remove('two');
+    window.__hbMode = mode;
+    try { document.documentElement.style.setProperty('--bk-pad', mode ? '84px' : '0px'); } catch (e) {}
+  }
+  (function () {
+    var bk = document.getElementById('hb-back'); if (!bk) return;
+    var sx = 0, sy = 0, down = false, done = 0;
+    function go() { var t = Date.now(); if (t - done < 400) return; done = t; try { if (window.__hbMode === 't') window.__turniBack.go(); else if (window.__mnBack) window.__mnBack(); } catch (e) {} hbUpd(); try { bk.blur(); } catch (e) {} }
+    bk.addEventListener('pointerdown', function (e) { down = true; sx = e.clientX; sy = e.clientY; });
+    bk.addEventListener('pointerup', function (e) { if (down && Math.abs(e.clientX - sx) < 14 && Math.abs(e.clientY - sy) < 14) go(); down = false; });
+    bk.addEventListener('pointercancel', function () { down = false; });
+    bk.addEventListener('touchend', function (e) { e.preventDefault(); go(); }, { passive: false });
+    bk.addEventListener('click', function () { go(); });
+    setInterval(hbUpd, 200);
   })();
   window.addEventListener('hashchange', function () { show(location.hash.slice(1), false); });
   show(location.hash.slice(1), false);
@@ -2211,8 +2247,29 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function linkEl(item, img) {
     var a = document.createElement('a');
     a.className = 'link';
-    a.href = item.url;
     a.rel = 'noopener noreferrer';
+    a.setAttribute('aria-label', item.label + ' — tieni premuto 1 secondo per aprire');
+    (function () {
+      var t = null, armed = false, sx = 0, sy = 0, clicked = false, fb = null;
+      function cancel() { clearTimeout(t); t = null; if (!armed) { a.classList.remove('holding'); a.removeAttribute('href'); } }
+      a.addEventListener('pointerdown', function (e) {
+        if (e.button && e.button !== 0) return;
+        cancel(); armed = false; clicked = false; sx = e.clientX; sy = e.clientY; a.classList.remove('armed'); a.classList.add('holding');
+        t = setTimeout(function () { armed = true; t = null; a.href = item.url; a.classList.remove('holding'); a.classList.add('armed'); try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {} }, 1000);
+      });
+      a.addEventListener('pointermove', function (e) { if (t && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 14) cancel(); });
+      a.addEventListener('pointerup', function () {
+        if (armed) { clearTimeout(fb); fb = setTimeout(function () { if (!clicked) { try { window.open(item.url, '_blank', 'noopener'); } catch (x) {} } a.classList.remove('armed'); a.removeAttribute('href'); armed = false; }, 350); }
+        else cancel();
+      });
+      a.addEventListener('pointercancel', function () { cancel(); a.classList.remove('armed'); a.removeAttribute('href'); armed = false; });
+      a.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      a.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      a.addEventListener('click', function (e) {
+        if (!armed) { e.preventDefault(); return; }
+        clicked = true; clearTimeout(fb); armed = false; setTimeout(function () { a.classList.remove('armed'); a.removeAttribute('href'); }, 400);
+      });
+    })();
     var g = document.createElement('span');
     g.className = 'globe';
     if (okImg(img)) {
@@ -5652,7 +5709,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var view=null,ctx=null,armedTimer=null;
   function openSheet(v,c){view=v;ctx=c||null;$('#ov').hidden=false;renderSheet()}
   function closeSheet(){var was=!$('#ov').hidden;$('#ov').hidden=true;view=null;ctx=null;if(was&&window.__turniClosed){try{setTimeout(window.__turniClosed,0)}catch(e){}}}
+  var MENUFAM={menu:1,settimana:1,orario:1,personale:1,newp:1,turni:1,stampa:1,import:1,promemoria:1},BACKTO={newp:'personale'};
   function head(title,back){
+    if(MENUFAM[view])return '<div class="sh"><h2>'+title+'</h2></div>';
     return '<div class="sh">'+(back&&!CTXR?'<button class="x" type="button" data-act="go" data-v="menu" aria-label="Torna al menù">‹ Menù</button>':'')+
       '<h2>'+title+'</h2><button class="x" type="button" data-act="close" aria-label="Chiudi">Chiudi</button></div>';
   }
@@ -5661,7 +5720,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   function vMenu(){
     function it(a,t,sub,cls){return '<button class="item'+(cls?' '+cls:'')+'" type="button" data-act="'+a+'"><span class="tx"><b>'+t+'</b><span class="sub">'+sub+'</span></span></button>'}
-    return '<div class="sh"><h2>Menù</h2><button class="x" type="button" data-act="close">Chiudi</button></div>'+
+    return '<div class="sh"><h2>Menù</h2></div>'+
       it('go:settimana','Settimana','Giorni lavorati e orario della domenica')+
       it('go:orario','Orario','Continuato o spezzato, inizio e fine')+
       it('go:personale','Dipendenti','Aggiungi o elimina dipendenti')+
@@ -5678,8 +5737,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function vSettimana(){
     var H=S.sunH,split=H.mode==='split',sun=!!S.days[6];
     var h=head('Settimana',true)+'<p class="hint">Scegli i giorni in cui si lavora. Random assegna i turni solo nei giorni selezionati, con le stesse regole per tutti.</p>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px">'+DAYS.map(function(n,i){
-        return '<button class="chip'+(S.days[i]?' on':'')+'" type="button" data-act="wday" data-d="'+i+'" aria-pressed="'+(!!S.days[i])+'">'+DAYFULL[i]+'</button>';
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+DAYS.map(function(n,i){
+        return '<button class="chip'+(S.days[i]?' on':'')+'" style="height:28px;min-height:0;padding:0 10px;font-size:12px" type="button" data-act="wday" data-d="'+i+'" aria-pressed="'+(!!S.days[i])+'">'+DAYFULL[i]+'</button>';
       }).join('')+'</div>';
     if(sun){
       var d=mainDurH(H),mm=S.shifts.filter(function(x){return x.kind==='main'&&x.anc});
@@ -5745,7 +5804,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var CONTRACTS={full:'Tempo pieno',part:'Part-time'},SEXES={'':'Non indicato',F:'Donna',M:'Uomo'};
   function optsOf(map,cur){return Object.keys(map).map(function(k){return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+map[k]+'</option>'}).join('')}
   function vPersonale(){
-    var h='<div class="sh" style="display:block"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center"><h2 style="justify-self:start;margin:0">Dipendenti</h2><button class="x" type="button" data-act="go" data-v="newp" aria-label="Nuovo dipendente" style="width:34px;height:34px;min-width:0;padding:0;border-radius:10px;display:flex;align-items:center;justify-content:center;justify-self:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M12 5v14M5 12h14"/></svg></button>'+(!CTXR?'<button class="x" type="button" data-act="go" data-v="menu" aria-label="Torna al menù" style="justify-self:end">‹ Menù</button>':'<button class="x" type="button" data-act="close" aria-label="Chiudi" style="justify-self:end">Chiudi</button>')+'</div></div>'+
+    var h='<div class="sh" style="display:block"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center"><h2 style="justify-self:start;margin:0">Dipendenti</h2><button class="x" type="button" data-act="go" data-v="newp" aria-label="Nuovo dipendente" style="width:34px;height:34px;min-width:0;padding:0;border-radius:10px;display:flex;align-items:center;justify-content:center;justify-self:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M12 5v14M5 12h14"/></svg></button>'+'</div></div>'+
       '<div class="lbl" style="margin-top:14px">'+S.people.length+(S.people.length===1?' dipendente':' dipendenti')+'</div>';
     if(satShift())rotInit();
     S.people.forEach(function(p){
@@ -5759,7 +5818,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return h;
   }
   function vNewP(){
-    return '<div class="sh"><button class="x" type="button" data-act="go" data-v="personale" aria-label="Torna ai dipendenti">‹ Dipendenti</button><h2>Nuovo dipendente</h2><button class="x" type="button" data-act="close" aria-label="Chiudi">Chiudi</button></div>'+
+    return '<div class="sh"><h2>Nuovo dipendente</h2></div>'+
       '<div class="addrow"><input id="np" type="text" maxlength="30" placeholder="Nome del dipendente" autocomplete="off"><button class="btn pri" type="button" data-act="addp">Aggiungi</button></div>'+
       '<div class="pf"><label>Contratto<select id="npc">'+optsOf(CONTRACTS,'full')+'</select></label><label>Sesso<select id="nps">'+optsOf(SEXES,'')+'</select></label><label class="ck"><input type="checkbox" id="npk"><span>Chiavi</span></label><label class="ck"><input type="checkbox" id="nph"><span>No1</span></label></div>';
   }
@@ -5979,6 +6038,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       },function(){});
     }
   }catch(e){}
+  var MAN=!(window.claude&&window.claude.use);
+  function blobB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]||'')};r.onerror=rej;r.readAsDataURL(b)})}
   var imp={files:[],urls:[],busy:false,raw:null,err:'',gray:null,ctl:null};
   var IMPORT_PROMPT=[
     'Le immagini mostrano uno o più fogli Excel stampati con i turni di lavoro settimanali di un negozio.',
@@ -6082,7 +6143,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vImport(){
     var h=head('Import',!(ctx&&ctx.home));
-    h+='<p class="hint">Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
+    h+='<p class="hint">'+(MAN?'Fai leggere la foto del foglio dei turni a Claude, con la stessa struttura del PDF di stampa, e incolla qui la risposta. ':'Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. ')+'Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
+    if(MAN){
+    if(isStale()){if(!imp.target)imp.target='new';h+='<label class="f">Per quale settimana?<select id="impwk"><option value="new"'+(imp.target==='new'?' selected':'')+'>Nuova settimana dal '+wkLabel(iso(planMonday()))+'</option><option value="cur"'+(imp.target==='cur'?' selected':'')+'>Settimana attuale dal '+wkLabel(S.weekStart)+'</option></select></label>'}
+    h+='<div class="lbl">Come fare</div><p class="hint">1) Tocca “Copia istruzioni”.<br>2) Apri Claude e invia la foto del foglio dei turni insieme alle istruzioni.<br>3) Copia la risposta di Claude e incollala qui sotto.</p><button class="btn" type="button" data-act="imp-copy" style="width:100%">Copia istruzioni</button><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:10px 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Leggi i turni</button><p class="hint">Se la foto è piccola o sfocata, mandane più d’una a Claude, per esempio una per ogni riga di tabelle.</p>';
+    if(imp.err)h+='<p class="err">'+esc(imp.err)+'</p>';
+    }else{
     if(!SMP)return h+'<p class="hint">Questa funzione non è disponibile in questa visualizzazione. Aprila dall’app Claude o da claude.ai.</p>';
     if(!SMPLIM)return h+'<p class="hint">Preparo la funzione…</p>';
     if(!SMPLIM.images)return h+'<p class="hint">Qui non posso inviare immagini a Claude. Riapri la pagina e riprova.</p>';
@@ -6100,6 +6166,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       h+='<button class="btn pri" type="button" data-act="imp-read" style="width:100%"'+(imp.files.length?'':' disabled')+'>Leggi i turni</button>';
     }
     if(imp.err)h+='<p class="err">'+esc(imp.err)+'</p>';
+    }
     if(imp.raw&&!imp.busy){
       var res=interpret(imp.raw),sels=S.shifts.filter(function(s){return s.kind==='sec'&&!s.ask&&!s.fix});
       var fullId=(fullDayShift()||{}).id,newN=[],seen={};
@@ -6124,6 +6191,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function impErr(e){
     var c=e&&e.code;
     if(c==='cancelled')return '';
+    if(c==='nokey')return 'Inserisci la chiave API di Anthropic nel campo qui sopra.';
+    if(c==='badkey')return 'La chiave API non è valida. Controllala e riprova.';
+    if(c==='network')return 'Connessione non riuscita. Controlla la rete e riprova.';
     if(c==='not_granted'||c==='sampling_disabled')return 'Per leggere l’immagine serve il permesso di usare Claude. Riprova e consenti quando richiesto.';
     if(c==='image_rejected')return 'Immagine non valida o troppo grande. Prova con un’altra foto.';
     if(c==='images_unavailable')return 'In questa visualizzazione non posso inviare immagini.';
@@ -6140,7 +6210,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return await new Promise(function(r){cv.toBlob(function(b){r(b||f)},'image/jpeg',0.9)});
     }catch(e){return f}
   }
+  function pasteImport(){
+    var ta=$('#imppaste'),t=ta?ta.value:'',a=t.indexOf('{'),z=t.lastIndexOf('}'),raw=null;
+    try{raw=JSON.parse(t.slice(a,z+1))}catch(e){}
+    if(!raw||!Array.isArray(raw.tables)||!raw.tables.length){imp.err='Non riconosco la risposta: incolla tutto il testo che ti ha dato Claude.';renderSheet();return}
+    imp.err='';imp.raw=raw;renderSheet();
+  }
+  function copyPrompt(){
+    try{navigator.clipboard.writeText(IMPORT_PROMPT).then(function(){toast('Istruzioni copiate')},function(){toast('Non riesco a copiare')})}catch(e){toast('Non riesco a copiare')}
+  }
   async function readImport(){
+    var kf=$('#impkey');if(kf&&kf.value.trim()){try{localStorage.setItem('ai-key',kf.value.trim())}catch(e){}}
     if(!SMP||!imp.files.length||imp.busy)return;
     imp.busy=true;imp.err='';imp.raw=null;imp.ctl=new AbortController();renderSheet();
     try{
@@ -6663,6 +6743,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       renderSheet();return;
     }
     if(t.id==='impgray'){imp.gray=t.value;renderSheet();return}
+    if(t.id==='impkey'){try{localStorage.setItem('ai-key',t.value.trim())}catch(e){}return}
     if(t.id==='por-l'||t.id==='por-p'){S.printOr=t.id==='por-p'?'p':'l';save();renderSheet();return}
     if(t.id==='impempty'){imp.emptyOff=t.checked;renderSheet();return}
     if(t.dataset&&t.dataset.sp){setSplit(t.dataset.sp,Number(t.value));return}
@@ -6746,6 +6827,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'fixno':closeSheet();break;
       case 'clearyes':S.cells={};commit();closeSheet();toast('Tutti i turni sono stati cancellati');break;
       case 'imp-read':readImport();break;
+      case 'imp-copy':copyPrompt();break;
+      case 'imp-paste':pasteImport();break;
       case 'imp-stop':if(imp.ctl)imp.ctl.abort();break;
       case 'imp-apply':applyImport();break;
       case 'rem-copy':copyReminders();break;
@@ -6804,6 +6887,26 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     HR.innerHTML='<style>'+st.textContent+'</style><div class="app-root"><div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" hidden></div></div>';
     bindSheet(HR);
   }catch(e){HR=null}})();
+  window.__turniBack={
+    state:function(){
+      var pOv=document.querySelector('#ov'),hOv=HR&&HR.querySelector('#ov');
+      if(hOv&&!hOv.hidden)return {show:!!MENUFAM[view],home:true};
+      if(pOv&&!pOv.hidden)return {show:!!MENUFAM[view],home:false};
+      return {show:false};
+    },
+    go:function(){
+      var st=this.state();if(!st.show)return;
+      if(st.home){
+        var p=CTXR;CTXR=HR;
+        try{
+          if(view==='newp'){view='personale';renderSheet()}
+          else{$('#ov').hidden=true;view=null;ctx=null;if(window.__mnReopen)window.__mnReopen()}
+        }finally{CTXR=p}
+      }else{
+        if(view==='menu')closeSheet();else{view=BACKTO[view]||'menu';renderSheet()}
+      }
+    }
+  };
   window.__turniHomeOpen=function(v){if(!HR)return false;CTXR=HR;try{openSheet(v)}finally{CTXR=null}return true};
 
   /* Giorno mostrato: oggi, ma passato l'orario del turno si passa a domani (solo finché non scegli tu un giorno) */
@@ -6887,7 +6990,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   <div class="act-box">
     <h2 id="lg-h">Logo</h2>
     <button type="button" class="act-b act-keep" id="lg-change">Scegli o cambia immagine</button>
-    <button type="button" class="act-b act-reset" id="lg-del">Elimina immagine</button>
+    <button type="button" class="act-b act-reset" id="lg-del">Ripristina logo dell’app</button>
     <button type="button" class="act-b" id="lg-cancel">Annulla</button>
   </div>
 </div>
@@ -6962,7 +7065,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <button type="button" class="act-b" id="mn-bki">Importa backup da file</button>
     <input type="file" id="mn-bkf" accept=".json,application/json,.txt" hidden>
     <button type="button" class="act-b" id="mn-bkb">Ripristina da backup</button>
-    <button type="button" class="act-b" id="mn-close">Chiudi</button>
   </div>
   <div class="act-box" id="mn-sec" hidden>
     <h2>Sicurezza e privacy</h2>
@@ -6979,7 +7081,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <p id="sec-msg" role="status"></p>
     <p class="mn-hint">Il blocco protegge l’app da chi prende il tuo telefono, ma non cifra i dati: il backup su file non è protetto da PIN.</p>
     <button type="button" class="act-b act-keep" id="sec-set">Imposta</button>
-    <button type="button" class="act-b" id="sec-back">Indietro</button>
   </div>
   <div class="act-box" id="mn-conf" hidden>
     <h2>Azzera tutto</h2>
@@ -7020,12 +7121,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var ov = $('mn-ov'), main = $('mn-main'), conf = $('mn-conf'), busy = $('mn-busy');
-  function panel(p) { main.hidden = p !== 'main'; conf.hidden = p !== 'conf'; busy.hidden = p !== 'busy'; $('mn-bk').hidden = p !== 'bk'; $('mn-bkc').hidden = p !== 'bkc'; $('mn-imp').hidden = p !== 'imp'; $('mn-sec').hidden = p !== 'sec'; }
+  function panel(p) { main.hidden = p !== 'main'; conf.hidden = p !== 'conf'; busy.hidden = p !== 'busy'; $('mn-bk').hidden = p !== 'bk'; $('mn-bkc').hidden = p !== 'bkc'; $('mn-imp').hidden = p !== 'imp'; $('mn-sec').hidden = p !== 'sec'; ov.classList.toggle('bottom', p === 'sec'); }
   window.__mnPanel = panel;
   function openMenu() { panel('main'); ov.hidden = false; }
   function closeMenu() { ov.hidden = true; }
   $('mn-gear').addEventListener('click', openMenu);
-  $('mn-close').addEventListener('click', closeMenu);
+  window.__mnReopen = function () { flow = null; openMenu(); };
+  window.__mnBack = function () { if (!main.hidden) closeMenu(); else if (busy.hidden) panel('main'); };
   ov.addEventListener('click', function (e) { if (e.target === ov && !main.hidden && !fired) closeMenu(); });
   var flow = null;
   function peopleCount() { try { return window.__turniState().people.length; } catch (e) { return 0; } }
@@ -7312,7 +7414,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var APP = 'turni-hub-backup', pending = null, lastData = null;
-  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   /* senza account (PWA): i dati dell'archivio presenti nel file diventano dati salvati sul dispositivo */
   function dbToLs(d, out) {
     var m = d.db && d.db.main, md = d.db && d.db.media; if (!m) return;
@@ -7348,22 +7450,46 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function dayStr() { var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
   function fmtAt(t) { try { return new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(t); } }
   function say(b, txt, t0) { b.textContent = txt; setTimeout(function () { b.disabled = false; b.textContent = t0; }, 2200); }
+  function viaAnchor(name, blob) {
+    var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+  }
   function saveBlob(name, blob) {
     var p = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('downloads')).catch(function () { return null; }) : Promise.resolve(null);
     return p.then(function (DL) {
       if (DL) return DL.save({ filename: name, data: blob });
-      var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click();
-      setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+      var file = null; try { file = new File([blob], name, { type: 'application/json' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.share) {
+        var ok = false; try { ok = navigator.canShare({ files: [file] }); } catch (e) {}
+        if (ok) return navigator.share({ files: [file], title: name }).catch(function (e) {
+          if (e && e.name === 'AbortError') throw { code: 'declined' };
+          if (e && e.name === 'NotAllowedError') throw { code: 'gesture' };
+          viaAnchor(name, blob);
+        });
+      }
+      viaAnchor(name, blob);
     });
   }
+  var pendSave = null;
   $('mn-bkx').addEventListener('click', function () {
-    var b = this, t0 = 'Esporta backup su file'; b.disabled = true; b.textContent = 'Preparo il file…';
+    var b = this, t0 = 'Esporta backup su file';
+    if (b.disabled) return;
+    function done() { b.disabled = false; b.textContent = t0; info('Backup esportato', summary(lastData), 'Chiudi'); }
+    function fail(e, q) {
+      if (e && e.code === 'declined') { b.disabled = false; b.textContent = t0; return; }
+      if (e && e.code === 'gesture' && q) { pendSave = q; b.disabled = false; b.textContent = 'Pronto: tocca per salvare il file'; return; }
+      say(b, 'Esportazione non riuscita', t0);
+    }
+    if (pendSave) { var q0 = pendSave; pendSave = null; b.disabled = true; b.textContent = 'Salvo…'; saveBlob(q0.name, q0.blob).then(done, function (e) { fail(e, q0); }); return; }
+    b.disabled = true; b.textContent = 'Preparo il file…';
     var snap = (window.__backup && window.__backup.snap) ? window.__backup.snap().catch(function () { return null; }) : Promise.resolve(null);
+    var q = null;
     snap.then(function (db) {
       var at = Date.now(), data = { app: APP, version: 1, at: at, ls: lsDump(), db: db || null }; data.riepilogo = summary(data); lastData = data;
       var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-      return saveBlob('backup-turni-' + dayStr() + '.json', blob);
-    }).then(function () { b.disabled = false; b.textContent = t0; info('Backup esportato', summary(lastData), 'Chiudi'); }, function (e) { say(b, (e && e.code === 'declined') ? t0 : 'Esportazione non riuscita', t0); if (e && e.code === 'declined') { b.disabled = false; b.textContent = t0; } });
+      q = { name: 'backup-turni-' + dayStr() + '.json', blob: blob };
+      return saveBlob(q.name, q.blob);
+    }).then(done, function (e) { fail(e, q); });
   });
   $('mn-bki').addEventListener('click', function () { $('mn-bkf').value = ''; $('mn-bkf').click(); });
   $('mn-bkf').addEventListener('change', function () {
@@ -7508,7 +7634,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   $('mn-sec-b').addEventListener('click', function () { refresh(); say(''); pinForm.hidden = true; window.__mnPanel('sec'); });
   $('sec-set').addEventListener('click', function () { if (!pinForm.hidden) { $('sec-psave').click(); return; } pinForm.hidden = true; window.__mnPanel('main'); });
-  $('sec-back').addEventListener('click', function () { pinForm.hidden = true; window.__mnPanel('main'); });
   sMins.addEventListener('change', function () { cfg.mins = +sMins.value; persist(); say('Il blocco scatta dopo ' + cfg.mins + (cfg.mins === 1 ? ' minuto' : ' minuti') + ' di inattività.'); });
   sPin.addEventListener('change', function () {
     if (sPin.checked) { $('sec-p1').value = ''; $('sec-p2').value = ''; pinForm.hidden = false; say('Scegli un PIN di 4–6 cifre.'); $('sec-p1').focus(); }
