@@ -6143,10 +6143,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vImport(){
     var h=head('Import',!(ctx&&ctx.home));
-    h+='<p class="hint">'+(MAN?'Fai leggere la foto del foglio dei turni a Claude, con la stessa struttura del PDF di stampa, e incolla qui la risposta. ':'Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. ')+'Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
+    h+='<p class="hint">'+(MAN?'Scegli o scatta la foto del foglio dei turni, con la stessa struttura del PDF di stampa: la fai leggere a Claude e incolli qui la risposta. ':'Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. ')+'Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
     if(MAN){
     if(isStale()){if(!imp.target)imp.target='new';h+='<label class="f">Per quale settimana?<select id="impwk"><option value="new"'+(imp.target==='new'?' selected':'')+'>Nuova settimana dal '+wkLabel(iso(planMonday()))+'</option><option value="cur"'+(imp.target==='cur'?' selected':'')+'>Settimana attuale dal '+wkLabel(S.weekStart)+'</option></select></label>'}
-    h+='<div class="lbl">Come fare</div><p class="hint">1) Tocca “Copia istruzioni”.<br>2) Apri Claude e invia la foto del foglio dei turni insieme alle istruzioni.<br>3) Copia la risposta di Claude e incollala qui sotto.</p><button class="btn" type="button" data-act="imp-copy" style="width:100%">Copia istruzioni</button><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:10px 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Leggi i turni</button><p class="hint">Se la foto è piccola o sfocata, mandane più d’una a Claude, per esempio una per ogni riga di tabelle.</p>';
+    var lim={maxCount:5,mediaTypes:['image/jpeg','image/png','image/webp','image/gif']};
+    h+='<div class="f">1) Foto o screenshot (anche più di una, fino a '+lim.maxCount+')'+
+      '<label class="filebtn" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia foto':'Scegli o scatta foto')+'</label>'+
+      '<input type="file" class="sr" id="imgf" accept="'+lim.mediaTypes.join(',')+'" multiple>'+
+      (imp.urls.length?'<span class="fn">'+imp.urls.length+(imp.urls.length===1?' foto caricata':' foto caricate')+'</span>':'')+'</div>';
+    if(imp.urls.length)h+='<div class="thumbs">'+imp.urls.map(function(u){return '<img src="'+u+'" alt="Anteprima del foglio">'}).join('')+'</div>';
+    h+='<div class="lbl">2) Falla leggere a Claude</div><p class="hint">Tocca “Invia a Claude” e scegli l’app Claude: le istruzioni vengono copiate negli appunti, incollale nel messaggio insieme alla foto.</p><button class="btn" type="button" data-act="imp-share" style="width:100%"'+(imp.files.length?'':' disabled')+'>Invia a Claude</button><button class="btn" type="button" data-act="imp-copy" style="width:100%;margin-top:8px">Copia solo le istruzioni</button>';
+    h+='<div class="lbl">3) Incolla la risposta</div><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Leggi i turni</button><p class="hint">Se la foto è piccola o sfocata, mandane più d’una, per esempio una per ogni riga di tabelle.</p>';
     if(imp.err)h+='<p class="err">'+esc(imp.err)+'</p>';
     }else{
     if(!SMP)return h+'<p class="hint">Questa funzione non è disponibile in questa visualizzazione. Aprila dall’app Claude o da claude.ai.</p>';
@@ -6215,6 +6222,16 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     try{raw=JSON.parse(t.slice(a,z+1))}catch(e){}
     if(!raw||!Array.isArray(raw.tables)||!raw.tables.length){imp.err='Non riconosco la risposta: incolla tutto il testo che ti ha dato Claude.';renderSheet();return}
     imp.err='';imp.raw=raw;renderSheet();
+  }
+  function shareImp(){
+    if(!imp.files.length)return;
+    try{navigator.clipboard.writeText(IMPORT_PROMPT)}catch(e){}
+    var d={files:imp.files,text:IMPORT_PROMPT,title:'Turni'};
+    try{
+      if(!navigator.share){toast('Istruzioni copiate: apri Claude e allega la foto');return}
+      if(navigator.canShare&&!navigator.canShare(d))d={files:imp.files};
+      navigator.share(d).then(function(){toast('Istruzioni copiate: incollale in Claude')},function(e){if(e&&e.name!=='AbortError')toast('Istruzioni copiate: apri Claude e allega la foto')});
+    }catch(e){toast('Istruzioni copiate: apri Claude e allega la foto')}
   }
   function copyPrompt(){
     try{navigator.clipboard.writeText(IMPORT_PROMPT).then(function(){toast('Istruzioni copiate')},function(){toast('Non riesco a copiare')})}catch(e){toast('Non riesco a copiare')}
@@ -6734,7 +6751,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var t=e.target;
     if(t.id==='nt'){$('#mainf').hidden=t.value!=='main';$('#secf').hidden=t.value==='main';return}
     if(t.id==='imgf'){
-      var mx=(SMPLIM&&SMPLIM.images&&SMPLIM.images.maxCount)||1;
+      var mx=(SMPLIM&&SMPLIM.images&&SMPLIM.images.maxCount)||(MAN?5:1);
       imp.urls.forEach(function(u){URL.revokeObjectURL(u)});
       imp.files=Array.prototype.slice.call(t.files||[],0,mx);
       imp.urls=imp.files.map(function(f){return URL.createObjectURL(f)});
@@ -6828,6 +6845,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'clearyes':S.cells={};commit();closeSheet();toast('Tutti i turni sono stati cancellati');break;
       case 'imp-read':readImport();break;
       case 'imp-copy':copyPrompt();break;
+      case 'imp-share':shareImp();break;
       case 'imp-paste':pasteImport();break;
       case 'imp-stop':if(imp.ctl)imp.ctl.abort();break;
       case 'imp-apply':applyImport();break;
