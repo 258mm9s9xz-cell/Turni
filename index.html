@@ -33,7 +33,7 @@
     padding-right: max(6px, env(safe-area-inset-right, 0px));
   }
   #hb-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: flex-start; pointer-events: none;
-    padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(30px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     background: none; }
   #hb-bar[hidden] { display: none !important; }
   #hb-bar .homebtn { pointer-events: auto; height: 40px; width: 50%; justify-content: center; padding: 0 16px 0 12px; background: color-mix(in srgb, var(--bg) 45%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: color-mix(in srgb, var(--chip-line) 70%, transparent); box-shadow: none; }
@@ -191,9 +191,10 @@
   .fr-others { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--chip-line); display: flex; flex-direction: column; gap: 8px; }
   .fr-others[hidden] { display: none; }
   .fr-others-t { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-  .fr-others .fr-chip { height: 34px; font-size: 13px; padding: 0 14px; }
-  .fr-people { display: flex; flex-wrap: wrap; gap: 8px; }
-  .fr-chip { height: 40px; min-width: 52px; padding: 0 18px; border-radius:10px; max-width: 100%; border: 1.5px solid var(--chip-line); background: transparent; font-weight: 700; font-size: 15px; text-transform: uppercase; overflow-wrap: anywhere; }
+  .fr-others .fr-chip { height: 28px; font-size: 12px; padding: 0 10px; }
+  .fr-people { display: flex; flex-direction: column; gap: 6px; }
+  .fr-prow { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+  .fr-chip { height: 28px; min-width: 0; padding: 0 10px; font-size: 12px; border-radius:10px; max-width: 100%; border: 1.5px solid var(--chip-line); background: transparent; font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
   .fr-chip[aria-pressed="true"] { background: rgba(90, 160, 242, .16); border-color: var(--accent); color: var(--accent); }
   .fr-empty { padding: 18px; border: 1.5px dashed var(--chip-line); border-radius: 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
   .fr-person { background: var(--panel); border: 2px solid var(--line); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -291,9 +292,11 @@
   .act-box p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
   .act-box .act-b { height: 46px; border-radius:10px; border: 1.5px solid var(--chip-line); background: transparent; color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
   .act-box .act-keep { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  #sec-lock { position: fixed; inset: 0; z-index: 100000; background: var(--bg); color: var(--fg); display: flex; align-items: center; justify-content: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
+  #sec-lock { position: fixed; inset: 0; z-index: 100000; background: var(--bg); color: var(--fg); display: flex; align-items: stretch; justify-content: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
   #sec-lock[hidden] { display: none !important; }
-  .sl-box { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .sl-box { width: 100%; max-width: 320px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding-top: 12vh; box-sizing: border-box; }
+  #sl-pad { margin-top: auto; }
+  #sl-pad[hidden] + #sl-face { margin-top: auto; }
   .sl-ic { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: rgba(90,160,242,.16); color: var(--accent); }
   .sl-ic svg { width: 28px; height: 28px; }
   .sl-box h2 { margin: 0; font-size: 20px; }
@@ -890,8 +893,10 @@ img{max-width:100%}
   .whoMore .chip { height: 34px; font-size: 13px; padding: 0 14px; }
   .whoRow { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
   .whoRow #who { flex: 1; min-width: 0; margin-top: 0; gap: 6px; }
-  .whoRow .chip { height: 32px; min-width: 0; padding: 0 12px; font-size: 13px; }
-  .whoRow .whoFold { margin-left: 0; height: 32px; }
+  .whoRow .chip { height: 28px; min-width: 0; padding: 0 10px; font-size: 12px; }
+  #who { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  #who .sxr { display: flex; flex-wrap: wrap; gap: 6px; }
+  .whoRow .whoFold { margin-left: 0; height: 28px; }
   #day .hint { margin: 8px 0 0; }
   #who { margin-top: 12px; }
   .chip {
@@ -2699,6 +2704,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!act.some(function (p) { return p.key === viewKey; })) viewKey = act.length ? act[0].key : null;
     return viewKey;
   }
+  function sexOf(n) { try { var T = window.__turniState && window.__turniState(), k = String(n || '').trim().toLowerCase(); var q = ((T && T.people) || []).filter(function (x) { return String(x.name || '').trim().toLowerCase() === k; })[0]; return (q && q.sex) || ''; } catch (e) { return ''; } }
   function chipFor(p) {
     var b = el('button', 'fr-chip', p.name);
     b.type = 'button';
@@ -2716,7 +2722,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!list.length) { peopleEl.appendChild(el('p', 'fr-note', 'Non trovo persone né nei Turni né nelle Presenze.')); foldBtn.hidden = true; return; }
     var act = list.filter(function (p) { return isTracked(p.key); });
     var oth = list.filter(function (p) { return !isTracked(p.key); });
-    act.forEach(function (p) { peopleEl.appendChild(chipFor(p)); });
+    [['M'], ['F'], ['']].forEach(function (g) {
+      var m = act.filter(function (p) { var x = sexOf(p.name); x = (x === 'M' || x === 'F') ? x : ''; return x === g[0]; });
+      if (!m.length) return;
+      var row = el('div', 'fr-prow'); m.forEach(function (p) { row.appendChild(chipFor(p)); }); peopleEl.appendChild(row);
+    });
     if (!act.length) peopleEl.appendChild(el('p', 'fr-note', 'Nessun dipendente attivo: apri la freccia e tocca un nome per attivarlo.'));
     oth.forEach(function (p) { othersEl.appendChild(chipFor(p)); });
     foldBtn.hidden = !oth.length;
@@ -3886,6 +3896,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   function dayItems() { return P().days[sel] || null; }
 
+  function sexOf(n) { try { var T = window.__turniState && window.__turniState(), k = String(n || '').trim().toLowerCase(); var q = ((T && T.people) || []).filter(function (x) { return String(x.name || '').trim().toLowerCase() === k; })[0]; return (q && q.sex) || ''; } catch (e) { return ''; } }
+  function sexRows(items, cls) { var g = { M: [], F: [], '': [] }; items.forEach(function (it) { g[it.sex === 'M' || it.sex === 'F' ? it.sex : ''].push(it.html); }); return ['M', 'F', ''].filter(function (k) { return g[k].length; }).map(function (k) { return '<div class="' + cls + '">' + g[k].join('') + '</div>'; }).join(''); }
   function renderDay(focusSel) {
     var p = P(), items = dayItems(), d = parseKey(sel), tk = todayKey();
     $('dayTitle').textContent = sel === tk ? 'Cosa fai oggi?' : (sel < tk ? 'Cosa hai fatto?' : 'Cosa farai?');
@@ -3895,9 +3907,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var A = window.__attivi, have = {};
     state.profiles.forEach(function (pr) { have[nameKey(pr.name)] = 1; });
     var actP = state.profiles.filter(function (pr) { return A.has(pr.name); });
-    $('who').innerHTML = actP.length ? actP.map(function (pr) {
-      return '<button type="button" class="chip txt' + (pr.id === p.id ? '' : ' act') + '" data-profile="' + pr.id + '" aria-pressed="' + (pr.id === p.id) + '">' + esc(pr.name) + '</button>';
-    }).join('') : '<p class="hint">Nessun dipendente attivo: apri la freccia e tocca un nome per attivarlo.</p>';
+    $('who').innerHTML = actP.length ? sexRows(actP.map(function (pr) {
+      return { sex: sexOf(pr.name), html: '<button type="button" class="chip txt' + (pr.id === p.id ? '' : ' act') + '" data-profile="' + pr.id + '" aria-pressed="' + (pr.id === p.id) + '">' + esc(pr.name) + '</button>' };
+    }), 'sxr') : '<p class="hint">Nessun dipendente attivo: apri la freccia e tocca un nome per attivarlo.</p>';
     var others = state.profiles.filter(function (pr) { return !A.has(pr.name); }).map(function (pr) {
       return '<button type="button" class="chip txt" data-profile="' + pr.id + '" aria-pressed="false">' + esc(pr.name) + '</button>';
     });
