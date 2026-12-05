@@ -4817,6 +4817,43 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   var S=load();
   window.__turniState=function(){return S};
+  (function(){
+    window.__exportTurni=function(){
+      var data={app:'turni-export',version:1,at:Date.now(),weekStart:S.weekStart,days:S.days,
+        people:S.people.map(function(p){return {id:p.id,name:p.name,contract:p.contract||'full',sex:p.sex||'',keys:!!p.keys,hc:!!p.hc}}),
+        shifts:JSON.parse(JSON.stringify(S.shifts)),cells:S.cells,tkeys:S.tkeys||{}};
+      var blob=new Blob([JSON.stringify(data)],{type:'application/json'}),name='turni-settimana-'+(S.weekStart||'')+'.json';
+      var sv=window.__saveBlob;
+      if(!sv){toast('Esportazione non disponibile');return}
+      Promise.resolve(sv(name,blob)).then(function(){toast('Turni esportati')},function(e){
+        if(e&&e.code==='declined')return;
+        toast(e&&e.code==='gesture'?'Tocca di nuovo per salvare il file':'Esportazione non riuscita');
+      });
+    };
+    function applyTurni(d){
+      if(!d||d.app!=='turni-export'||!d.cells||!Array.isArray(d.people)||!d.weekStart)return false;
+      var pm={},sm={};
+      d.people.forEach(function(op){
+        var f=S.people.find(function(x){return norm(x.name)===norm(op.name)});
+        if(!f){f={id:uid(),name:op.name,contract:op.contract||'full',sex:op.sex||'',keys:!!op.keys,hc:!!op.hc};S.people.push(f)}
+        pm[op.id]=f.id;
+      });
+      (d.shifts||[]).forEach(function(os){
+        var f=S.shifts.find(function(x){return x.id===os.id})||S.shifts.find(function(x){return norm(x.name)===norm(os.name)});
+        if(!f){f=JSON.parse(JSON.stringify(os));S.shifts.push(f)}
+        sm[os.id]=f.id;
+      });
+      var nc={},nk={};
+      Object.keys(d.cells).forEach(function(k){var a=k.split('|'),np=pm[a[0]];if(!np)return;var c=JSON.parse(JSON.stringify(d.cells[k]));if(c&&c.s&&sm[c.s])c.s=sm[c.s];nc[np+'|'+a[1]]=c});
+      Object.keys(d.tkeys||{}).forEach(function(k){var a=k.split('|'),np=pm[a[0]];if(np)nk[np+'|'+a[1]]=true});
+      S.prev={weekStart:S.weekStart,cells:S.cells,fixed:S.fixed||null};
+      S.weekStart=d.weekStart;S.cells=nc;S.fixed=null;S.tkeys=nk;S.tkw=d.weekStart;S.rolled=d.weekStart;
+      if(Array.isArray(d.days)&&d.days.length===7)S.days=d.days.slice();
+      commit();
+      return true;
+    }
+    window.__applyTurni=applyTurni;
+  })();
   setTimeout(function(){try{window.dispatchEvent(new Event('turni-ready'))}catch(e){}},0);
   window.__turniOpen=function(v){try{openSheet(v)}catch(e){}};
   var KNOWN='turni-known-v1';
@@ -6129,9 +6166,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var lim=MAN?{maxCount:5,mediaTypes:['image/jpeg','image/png','image/webp','image/gif']}:SMPLIM.images;
     if(isStale()){if(!imp.target)imp.target='new';h+='<label class="f">Per quale settimana?<select id="impwk"><option value="new"'+(imp.target==='new'?' selected':'')+'>Nuova settimana dal '+wkLabel(iso(planMonday()))+'</option><option value="cur"'+(imp.target==='cur'?' selected':'')+'>Settimana attuale dal '+wkLabel(S.weekStart)+'</option></select></label>'}
     h+='<div class="f">Foto o screenshot'+(lim.maxCount>1?' (anche più di una, fino a '+lim.maxCount+')':'')+
-      '<label class="filebtn'+(imp.busy?' off':'')+'" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia foto':'Scegli foto')+'</label>'+
-      '<input type="file" class="sr" id="imgf" accept="'+lim.mediaTypes.join(',')+'"'+(lim.maxCount>1?' multiple':'')+(imp.busy?' disabled':'')+'>'+
+      '<label class="filebtn'+(imp.busy?' off':'')+'" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia':'Scegli')+'</label>'+
+      '<input type="file" class="sr" id="imgf" accept="'+lim.mediaTypes.join(',')+',application/json,.json"'+(lim.maxCount>1?' multiple':'')+(imp.busy?' disabled':'')+'>'+
       (imp.urls.length?'<span class="fn">'+imp.urls.length+(imp.urls.length===1?' foto caricata':' foto caricate')+'</span>':'')+'</div>';
+    h+='<a class="filebtn" style="margin-top:8px;text-decoration:none" href="https://claude.ai/new?q='+encodeURIComponent(IMPORT_PROMPT)+'" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Apri la chat di Claude</a>';
     if(imp.urls.length)h+='<div class="thumbs">'+imp.urls.map(function(u){return '<img src="'+u+'" alt="Anteprima del foglio">'}).join('')+'</div>';
     h+='<p class="hint">Se la foto è piccola o sfocata, caricane più d’una, per esempio una per ogni riga di tabelle.</p>';
     if(imp.busy){
@@ -6160,6 +6198,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(res.warn.length)h+='<p class="hint">'+res.warn.map(esc).join('<br>')+'</p>';
       if(res.days.length)h+='<p class="hint">Controlla i turni qui sopra. Applicando, vengono sostituiti i turni dei giorni e delle persone letti. Gli altri restano come sono.</p><button class="btn pri" type="button" data-act="imp-apply" style="width:100%">Applica alla tabella</button>';
     }
+    h+='<button class="btn" type="button" data-act="imp-export" style="width:100%;margin-top:14px">Esporta turni</button><p class="hint">Salva su file i turni della settimana assegnati: poi li importi nell’altra app con “Scegli”.</p>';
     return h;
   }
   function impErr(e){
@@ -6719,6 +6758,16 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var t=e.target;
     if(t.id==='nt'){$('#mainf').hidden=t.value!=='main';$('#secf').hidden=t.value==='main';return}
     if(t.id==='imgf'){
+      var all=Array.prototype.slice.call(t.files||[]),js=all.filter(function(x){return /json/i.test(x.type)||/\.json$/i.test(x.name)})[0];
+      if(js){
+        js.text().then(function(tx){
+          var d=null;try{d=JSON.parse(tx)}catch(e){}
+          if(window.__applyTurni&&window.__applyTurni(d)){toast('Turni importati: settimana dal '+d.weekStart);closeSheet()}
+          else toast('File non valido: serve un file esportato con “Esporta turni”');
+        },function(){toast('Non riesco a leggere il file')});
+        try{t.value=''}catch(e){}
+        return;
+      }
       var mx=(SMPLIM&&SMPLIM.images&&SMPLIM.images.maxCount)||(MAN?5:1);
       imp.urls.forEach(function(u){URL.revokeObjectURL(u)});
       imp.files=Array.prototype.slice.call(t.files||[],0,mx);
@@ -6813,6 +6862,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'clearyes':S.cells={};commit();closeSheet();toast('Tutti i turni sono stati cancellati');break;
       case 'imp-read':readImport();break;
       case 'imp-copy':copyPrompt();break;
+      case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
       case 'imp-share':shareImp();break;
       case 'imp-paste':pasteImport();break;
       case 'imp-stop':if(imp.ctl)imp.ctl.abort();break;
@@ -7046,6 +7096,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <button type="button" class="act-b mn-i" id="mn-sec-b">Sicurezza e privacy</button>
     <button type="button" class="act-b act-reset mn-hold" id="mn-reset"><span class="mn-fill"></span><span class="mn-lab">Azzera tutto</span></button>
     <p class="mn-hint">Per azzerare tieni premuto 3 secondi.</p>
+    <button type="button" class="act-b" id="mn-as" hidden>Passa all’artifact</button>
     <button type="button" class="act-b" id="mn-bkm">Crea backup</button>
     <button type="button" class="act-b" id="mn-bkx">Esporta backup su file</button>
     <button type="button" class="act-b" id="mn-bki">Importa backup da file</button>
@@ -7112,6 +7163,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function openMenu() { panel('main'); ov.hidden = false; }
   function closeMenu() { ov.hidden = true; }
   $('mn-gear').addEventListener('click', openMenu);
+  (function () { var a = $('mn-as'); if (!a) return; if (!(window.claude && window.claude.use)) a.hidden = false; a.addEventListener('click', function () { try { window.open('https://claude.ai/artifact/Nyf2DS9RJPazT9hWN3raFa', '_blank', 'noopener'); } catch (e) {} }); })();
   window.__mnReopen = function () { flow = null; openMenu(); };
   window.__mnBack = function () { if (!main.hidden) closeMenu(); else if (busy.hidden) panel('main'); };
   ov.addEventListener('click', function (e) { if (e.target === ov && !main.hidden && !fired) closeMenu(); });
@@ -7440,6 +7492,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
   }
+  window.__saveBlob = function (n, b) { return saveBlob(n, b); };
   function saveBlob(name, blob) {
     var p = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('downloads')).catch(function () { return null; }) : Promise.resolve(null);
     return p.then(function (DL) {
