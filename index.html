@@ -119,22 +119,22 @@
   .links { display: flex; flex-direction: column; gap: 10px; }
   .row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
   .link {
-    flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px 10px 10px;
-    border-radius: 18px; border: 1.5px solid var(--chip-line); background: var(--panel2);
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 14px 5px 6px;
+    border-radius: 12px; border: 1.5px solid var(--chip-line); background: var(--panel2);
     transition: border-color .15s ease, transform .15s ease;
   }
   .link:hover { border-color: var(--accent); }
   .link:active { transform: scale(.985); }
   .globe {
-    flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; overflow: hidden;
+    flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; overflow: hidden;
     background: rgba(90, 160, 242, .16); color: var(--accent);
   }
-  .globe svg { width: 22px; height: 22px; }
+  .globe svg { width: 18px; height: 18px; }
   .globe.has { background: #fff; }
   .globe img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .ltx { flex: 1; min-width: 0; }
-  .ltx b { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-  .ltx span { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ltx b { display: block; font-size: 15px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+  .ltx span { display: block; margin-top: 1px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .go { flex: none; width: 20px; height: 20px; color: var(--muted); }
   .sq {
     flex: none; min-width: 52px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--chip-line);
@@ -291,6 +291,32 @@
   .act-box p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
   .act-box .act-b { height: 46px; border-radius:10px; border: 1.5px solid var(--chip-line); background: transparent; color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
   .act-box .act-keep { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  #sec-lock { position: fixed; inset: 0; z-index: 100000; background: var(--bg); color: var(--fg); display: flex; align-items: center; justify-content: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
+  #sec-lock[hidden] { display: none !important; }
+  .sl-box { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .sl-ic { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: rgba(90,160,242,.16); color: var(--accent); }
+  .sl-ic svg { width: 28px; height: 28px; }
+  .sl-box h2 { margin: 0; font-size: 20px; }
+  .sl-box p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; min-height: 20px; }
+  #sl-dots { display: flex; gap: 14px; height: 16px; margin: 4px 0; }
+  #sl-dots i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--chip-line); }
+  #sl-dots i.on { background: var(--accent); border-color: var(--accent); }
+  #sl-dots.bad { animation: slshake .35s; }
+  @keyframes slshake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  #sl-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  #sl-pad[hidden], #sl-dots[hidden], #sl-face[hidden], #sl-help[hidden] { display: none !important; }
+  .sl-k { height: 56px; border-radius: 10px; border: 1.5px solid var(--chip-line); background: transparent; color: var(--fg); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .sl-k:active { background: rgba(90,160,242,.22); border-color: var(--accent); }
+  .sl-b { height: 44px; width: 100%; border-radius: 10px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+  .mn-ck { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 4px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .mn-ck input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--chip-line); border-radius: 6px; background: transparent; display: grid; place-content: center; cursor: pointer; }
+  .mn-ck input:checked { background: var(--accent); border-color: var(--accent); }
+  .mn-ck input:checked::after { content: ""; width: 10px; height: 6px; border-left: 2.4px solid var(--accent-fg); border-bottom: 2.4px solid var(--accent-fg); transform: rotate(-45deg) translate(1px, -1px); }
+  .sec-pf { display: flex; flex-direction: column; gap: 8px; }
+  .sec-pf input, .sec-mr select { height: 44px; border-radius: 10px; border: 1.5px solid var(--chip-line); background: transparent; color: var(--fg); font: inherit; padding: 0 12px; width: 100%; box-sizing: border-box; }
+  .sec-pr { display: flex; gap: 8px; } .sec-pr .act-b { flex: 1; }
+  .sec-mr { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+  #sec-msg { min-height: 18px; } #sec-msg.bad { color: var(--danger); }
   .act-box .act-reset { color: var(--danger); border-color: var(--danger-line); }
 
   .fr-chip, .chip { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
@@ -436,6 +462,30 @@
   .sc-d.today.sel { border-color: var(--c); }
 </style>
 
+<div id="sec-lock" hidden role="dialog" aria-modal="true" aria-labelledby="sl-h">
+  <div class="sl-box">
+    <div class="sl-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg></div>
+    <h2 id="sl-h">Accesso protetto</h2>
+    <p id="sl-msg">Sblocca per continuare.</p>
+    <div id="sl-dots" aria-hidden="true"></div>
+    <div id="sl-pad" role="group" aria-label="Tastierino PIN"></div>
+    <button type="button" id="sl-face" class="sl-b">Usa Face ID</button>
+    <p id="sl-help" hidden></p>
+  </div>
+</div>
+<script>
+/* blocco all'avvio: va eseguito subito, prima che si veda l'app */
+(function () {
+  window.__lsClear = function () { var a = null, b = null; try { a = localStorage.getItem('sec-v1'); b = localStorage.getItem('sec-act'); localStorage.clear(); if (a) localStorage.setItem('sec-v1', a); if (b) localStorage.setItem('sec-act', b); } catch (e) {} };
+  try {
+    var S = JSON.parse(localStorage.getItem('sec-v1') || 'null');
+    if (S && (S.pin || S.face)) {
+      var a = +localStorage.getItem('sec-act') || 0;
+      if (Date.now() - a > (S.mins || 5) * 60000) document.getElementById('sec-lock').hidden = false;
+    }
+  } catch (e) {}
+})();
+</script>
 <section id="v-home" class="view">
 <main class="wrap">
   <header class="hero">
@@ -697,10 +747,6 @@
       <h1 class="fr-h1">Scadenze</h1>
       <div class="homeunder"><button type="button" class="homebtn" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button></div>
     </header>
-    <div class="sc-bar">
-      <button type="button" class="open accent" id="sc-new">Nuova scadenza</button>
-      <button type="button" class="ghost" id="sc-photo">Import</button>
-    </div>
     <input class="sr" id="sc-file0" type="file" accept="image/*" tabindex="-1">
     <section class="section" aria-labelledby="sc-h-cal">
       <div class="sec-h"><h2 id="sc-h-cal">Calendario</h2></div>
@@ -712,6 +758,10 @@
         </div>
         <div class="sc-grid" id="sc-grid"></div>
       </div>
+      <div class="sc-bar" style="margin-top:10px">
+            <button type="button" class="open accent" id="sc-new">Nuova scadenza</button>
+            <button type="button" class="ghost" id="sc-photo">Import</button>
+          </div>
       <button type="button" class="ghost" id="sc-rem" style="width:100%;margin-top:10px">Copia la richiesta dei promemoria per Claude</button>
     </section>
     <section class="section" aria-labelledby="sc-h-day">
@@ -815,8 +865,7 @@ img{max-width:100%}
   }
   .menu-pill svg { width: 20px; height: 20px; }
   .menu-pill[aria-expanded="true"] { background: var(--panel2); color: var(--accent); }
-  .status { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 14px; min-height: 20px; }
-  .rule { width: 100%; margin: 0; border: 0; border-top: 1.5px solid var(--line); }
+  .status, .rule { display: none; }
   .sec-h { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .01em; }
   .sec-h svg { width: 22px; height: 22px; color: var(--muted); flex: none; }
   .sec-h h2 { font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
@@ -839,6 +888,11 @@ img{max-width:100%}
   .whoMore[hidden] { display: none; }
   .whoT { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .whoMore .chip { height: 34px; font-size: 13px; padding: 0 14px; }
+  .whoRow { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
+  .whoRow #who { flex: 1; min-width: 0; margin-top: 0; gap: 6px; }
+  .whoRow .chip { height: 32px; min-width: 0; padding: 0 12px; font-size: 13px; }
+  .whoRow .whoFold { margin-left: 0; height: 32px; }
+  #day .hint { margin: 8px 0 0; }
   #who { margin-top: 12px; }
   .chip {
     height: 40px; min-width: 52px; padding: 0 18px; border-radius:10px; max-width: 100%;
@@ -854,9 +908,9 @@ img{max-width:100%}
 
   /* mese */
   #calendar { display: flex; flex-direction: column; gap: 16px; }
-  .dayhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; }
+  .dayhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: -8px; }
   .dayhead > div:first-child { min-width: 0; }
-  .dayhead h2 { font-size: clamp(26px, 8.6vw, 36px); line-height: 1.05; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; }
+  .dayhead h2 { font-size: clamp(20px, 6.4vw, 27px); line-height: 1.05; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; }
   .dayhead p { margin-top: 6px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
   .counter { flex: none; padding: 12px 16px; border-radius: 20px; background: var(--panel); border: 1.5px solid var(--line); text-align: center; }
   .counter small { display: block; color: var(--muted); font-weight: 700; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; }
@@ -1075,22 +1129,19 @@ img{max-width:100%}
     </div>
   </section>
 
-  <section id="day" aria-labelledby="dayTitle">
-    <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 010 6.6M18.5 14.8c1.6.8 2.7 2.4 3 5.2"/></svg><h2 id="dayTitle"></h2>
-      <button type="button" class="whoFold" id="whoFold" aria-expanded="false" aria-controls="whoMore" aria-label="Mostra gli altri dipendenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    </div>
-    <div class="chips" id="who" role="group" aria-label="Per chi segni?"></div>
-    <p class="hint" id="whoNote">Tocca un nome per vederne i dati. Per disattivarlo tienilo premuto 3 secondi.</p>
-    <div class="whoMore" id="whoMore" hidden>
-      <p class="whoT">Altri dipendenti</p>
-      <div class="chips" id="whoList" role="group" aria-label="Altri dipendenti"></div>
-    </div>
-  </section>
 
   <section id="calendar" aria-labelledby="calTitle">
     <div class="dayhead">
       <div><h2 id="calTitle"></h2><p id="calWho"></p></div>
       <div class="counter"><small>Ore lavorate</small><strong id="calHours"></strong><div class="wk" id="calDays"></div></div>
+    </div>
+    <div id="day"><span id="dayTitle" hidden></span>
+      <div class="whoRow"><div class="chips" id="who" role="group" aria-label="Per chi segni?"></div><button type="button" class="whoFold" id="whoFold" aria-expanded="false" aria-controls="whoMore" aria-label="Mostra gli altri dipendenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <p class="hint" id="whoNote">Tocca un nome per vederne i dati. Per disattivarlo tienilo premuto 3 secondi.</p>
+      <div class="whoMore" id="whoMore" hidden>
+        <p class="whoT">Altri dipendenti</p>
+        <div class="chips" id="whoList" role="group" aria-label="Altri dipendenti"></div>
+      </div>
     </div>
     <nav class="days" aria-label="Mese">
       <button type="button" class="arrow" id="prev" aria-label="Mese precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -1350,6 +1401,12 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .pcard .nm{min-width:0;overflow-wrap:anywhere}
 .pf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .pf label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+.pf .ck{flex-direction:row;align-items:center;gap:9px;height:32px;padding:0 4px;border:0;border-radius:10px;font-size:14px;font-weight:700;color:var(--fg);cursor:pointer;margin-top:2px}
+.pf .ck input{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid var(--chip-line);border-radius:5px;background:transparent;display:grid;place-content:center;cursor:pointer}
+.pf .ck input:checked{background:var(--accent);border-color:var(--accent)}
+.pf .ck input:checked::after{content:"";width:9px;height:5px;border-left:2.2px solid var(--accent-fg);border-bottom:2.2px solid var(--accent-fg);transform:rotate(-45deg) translate(1px,-1px)}
+.pact{display:flex;gap:8px;margin-top:8px}
+.pact .btn{flex:1;height:32px;font-size:13px}
 .pf select{width:100%;min-width:0}
 .kalert{cursor:pointer;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(246,180,60,.16);border:1.5px solid #E0A23A;color:var(--fg);font-size:13px;line-height:1.4}
 .kalert.ok{background:rgba(61,220,132,.13);border-color:var(--green)}
@@ -5680,18 +5737,19 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       '<div class="lbl" style="margin-top:14px">'+S.people.length+(S.people.length===1?' dipendente':' dipendenti')+'</div>';
     if(satShift())rotInit();
     S.people.forEach(function(p){
-      h+='<div class="pcard"><div class="top"><span class="nm"><b>'+esc(p.name)+'</b></span><span class="acts" style="display:flex;gap:6px;flex:none"><button class="btn sm" type="button" data-act="ren" data-id="'+p.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="delp" data-id="'+p.id+'">Elimina</button></span></div>'+
+      h+='<div class="pcard"><div class="top"><span class="nm"><b>'+esc(p.name)+'</b></span></div>'+
         '<div class="pf"><label>Contratto<select data-pf="contract" data-id="'+p.id+'">'+optsOf(CONTRACTS,p.contract||'full')+'</select></label>'+
         '<label>Sesso<select data-pf="sex" data-id="'+p.id+'">'+optsOf(SEXES,p.sex||'')+'</select></label>'+
-        '<label>Chiavi<select data-pf="keys" data-id="'+p.id+'"><option value="0"'+(p.keys?'':' selected')+'>No</option><option value="1"'+(p.keys?' selected':'')+'>Sì</option></select></label>'+
-        '<label>No1<select data-pf="hc" data-id="'+p.id+'"><option value="0"'+(p.hc?'':' selected')+'>No</option><option value="1"'+(p.hc?' selected':'')+'>Sì</option></select></label></div></div>';
+        '<label class="ck"><input type="checkbox" data-pf="keys" data-id="'+p.id+'"'+(p.keys?' checked':'')+'><span>Chiavi</span></label>'+
+        '<label class="ck"><input type="checkbox" data-pf="hc" data-id="'+p.id+'"'+(p.hc?' checked':'')+'><span>No1</span></label></div>'+
+        '<div class="pact"><button class="btn sm" type="button" data-act="ren" data-id="'+p.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="delp" data-id="'+p.id+'">Elimina</button></div></div>';
     });
     return h;
   }
   function vNewP(){
     return '<div class="sh"><button class="x" type="button" data-act="go" data-v="personale" aria-label="Torna ai dipendenti">‹ Dipendenti</button><h2>Nuovo dipendente</h2><button class="x" type="button" data-act="close" aria-label="Chiudi">Chiudi</button></div>'+
       '<div class="addrow"><input id="np" type="text" maxlength="30" placeholder="Nome del dipendente" autocomplete="off"><button class="btn pri" type="button" data-act="addp">Aggiungi</button></div>'+
-      '<div class="pf"><label>Contratto<select id="npc">'+optsOf(CONTRACTS,'full')+'</select></label><label>Sesso<select id="nps">'+optsOf(SEXES,'')+'</select></label><label>Chiavi<select id="npk"><option value="0">No</option><option value="1">Sì</option></select></label><label>No1<select id="nph"><option value="0">No</option><option value="1">Sì</option></select></label></div>';
+      '<div class="pf"><label>Contratto<select id="npc">'+optsOf(CONTRACTS,'full')+'</select></label><label>Sesso<select id="nps">'+optsOf(SEXES,'')+'</select></label><label class="ck"><input type="checkbox" id="npk"><span>Chiavi</span></label><label class="ck"><input type="checkbox" id="nph"><span>No1</span></label></div>';
   }
   function vRename(){
     var p=S.people.find(function(x){return x.id===ctx.p});if(!p)return head('Modifica nome',false);
@@ -6503,7 +6561,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var i=$('#np'),n=i.value.trim();
     if(!n){toast('Scrivi il nome del dipendente');i.focus();return}
     var nc=$('#npc'),ns=$('#nps'),nk=$('#npk'),nh=$('#nph');
-    S.people.push({id:uid(),name:n,contract:nc&&nc.value==='part'?'part':'full',sex:ns&&(ns.value==='M'||ns.value==='F')?ns.value:'',keys:!!(nk&&nk.value==='1'),hc:!!(nh&&nh.value==='1')});commit();view='personale';renderSheet();
+    S.people.push({id:uid(),name:n,contract:nc&&nc.value==='part'?'part':'full',sex:ns&&(ns.value==='M'||ns.value==='F')?ns.value:'',keys:!!(nk&&nk.checked),hc:!!(nh&&nh.checked)});commit();view='personale';renderSheet();
     toast(n+' aggiunto/a');
   }
   function addShift(){
@@ -6600,8 +6658,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var pp=S.people.find(function(x){return x.id===t.dataset.id});
       if(pp){
         var f=t.dataset.pf;
-        if(f==='keys'){pp.keys=t.value==='1';commit();renderSheet();toast(pp.name+(pp.keys?' ha le chiavi':' non ha le chiavi'))}
-        else if(f==='hc'){pp.hc=t.value==='1';commit();renderSheet();toast(pp.name+(pp.hc?': No1 attivo':': No1 disattivato'))}
+        if(f==='keys'){pp.keys=!!t.checked;commit();renderSheet();toast(pp.name+(pp.keys?' ha le chiavi':' non ha le chiavi'))}
+        else if(f==='hc'){pp.hc=!!t.checked;commit();renderSheet();toast(pp.name+(pp.hc?': No1 attivo':': No1 disattivato'))}
         else{pp[f]=t.value;commit();toast(pp.name+': '+(f==='sex'?SEXES[t.value]:CONTRACTS[t.value]))}
       }
       return;
@@ -6884,6 +6942,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <button type="button" class="act-b mn-i" data-mn="personale">Dipendenti</button>
     <button type="button" class="act-b mn-i" data-mn="orario">Orario</button>
     <button type="button" class="act-b mn-i" data-mn="settimana">Giorni lavorativi</button>
+    <button type="button" class="act-b mn-i" id="mn-sec-b">Sicurezza e privacy</button>
     <button type="button" class="act-b act-reset mn-hold" id="mn-reset"><span class="mn-fill"></span><span class="mn-lab">Azzera tutto</span></button>
     <p class="mn-hint">Per azzerare tieni premuto 3 secondi.</p>
     <button type="button" class="act-b" id="mn-bkm">Crea backup</button>
@@ -6892,6 +6951,23 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <input type="file" id="mn-bkf" accept=".json,application/json,.txt" hidden>
     <button type="button" class="act-b" id="mn-bkb">Ripristina da backup</button>
     <button type="button" class="act-b" id="mn-close">Chiudi</button>
+  </div>
+  <div class="act-box" id="mn-sec" hidden>
+    <h2>Sicurezza e privacy</h2>
+    <label class="mn-ck"><input type="checkbox" id="sec-face"><span>Accesso con Face ID</span></label>
+    <label class="mn-ck"><input type="checkbox" id="sec-pin"><span>Accesso con PIN</span></label>
+    <button type="button" class="act-b" id="sec-pinchg" hidden>Cambia PIN</button>
+    <div id="sec-pinform" hidden class="sec-pf">
+      <input type="password" inputmode="numeric" autocomplete="off" maxlength="6" id="sec-p1" placeholder="Nuovo PIN (4–6 cifre)">
+      <input type="password" inputmode="numeric" autocomplete="off" maxlength="6" id="sec-p2" placeholder="Ripeti il PIN">
+      <div class="sec-pr"><button type="button" class="act-b" id="sec-pcancel">Annulla</button><button type="button" class="act-b act-keep" id="sec-psave">Salva PIN</button></div>
+    </div>
+    <div id="sec-minsrow" hidden class="sec-mr"><label for="sec-mins">Richiedi di nuovo l’accesso dopo</label>
+      <select id="sec-mins"><option value="1">1 minuto</option><option value="2">2 minuti</option><option value="5">5 minuti</option><option value="10">10 minuti</option><option value="15">15 minuti</option></select></div>
+    <p id="sec-msg" role="status"></p>
+    <p class="mn-hint">Il blocco protegge l’app da chi prende il tuo telefono, ma non cifra i dati: il backup su file non è protetto da PIN.</p>
+    <button type="button" class="act-b act-keep" id="sec-set">Imposta</button>
+    <button type="button" class="act-b" id="sec-back">Indietro</button>
   </div>
   <div class="act-box" id="mn-conf" hidden>
     <h2>Azzera tutto</h2>
@@ -6932,7 +7008,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var ov = $('mn-ov'), main = $('mn-main'), conf = $('mn-conf'), busy = $('mn-busy');
-  function panel(p) { main.hidden = p !== 'main'; conf.hidden = p !== 'conf'; busy.hidden = p !== 'busy'; $('mn-bk').hidden = p !== 'bk'; $('mn-bkc').hidden = p !== 'bkc'; $('mn-imp').hidden = p !== 'imp'; }
+  function panel(p) { main.hidden = p !== 'main'; conf.hidden = p !== 'conf'; busy.hidden = p !== 'busy'; $('mn-bk').hidden = p !== 'bk'; $('mn-bkc').hidden = p !== 'bkc'; $('mn-imp').hidden = p !== 'imp'; $('mn-sec').hidden = p !== 'sec'; }
   window.__mnPanel = panel;
   function openMenu() { panel('main'); ov.hidden = false; }
   function closeMenu() { ov.hidden = true; }
@@ -6984,7 +7060,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function wipe2() {
     var done = function () {
-      try { localStorage.clear(); } catch (e) {}
+      try { window.__lsClear(); } catch (e) {}
       try { if (window.__ZERO_KEEP) window.__ZERO_KEEP(); } catch (e) {}
       location.hash = ''; location.reload();
     };
@@ -7213,7 +7289,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!chosen) return;
     window.__mnPanel('busy'); document.querySelector('#mn-busy h2').textContent = 'Ripristino in corso…';
     window.__backup.restore(chosen.id).then(function () {
-      try { localStorage.clear(); } catch (e) {}
+      try { window.__lsClear(); } catch (e) {}
       location.hash = ''; location.reload();
     }, function () { document.querySelector('#mn-busy h2').textContent = 'Ripristino non riuscito'; setTimeout(function () { window.__mnPanel('main'); }, 1800); });
   });
@@ -7224,7 +7300,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var APP = 'turni-hub-backup', pending = null, lastData = null;
-  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   /* senza account (PWA): i dati dell'archivio presenti nel file diventano dati salvati sul dispositivo */
   function dbToLs(d, out) {
     var m = d.db && d.db.main, md = d.db && d.db.media; if (!m) return;
@@ -7306,9 +7382,146 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       try { if (pj) b.docs.tracker = JSON.parse(pj); } catch (e) {}
       return window.__backup.applyFile(b, null, true);
     }).then(function () {
-      try { localStorage.clear(); Object.keys(lsOut).forEach(function (k) { localStorage.setItem(k, lsOut[k]); }); } catch (e) {}
+      try { window.__lsClear(); Object.keys(lsOut).forEach(function (k) { localStorage.setItem(k, lsOut[k]); }); } catch (e) {}
       location.hash = ''; location.reload();
     }, function () { document.querySelector('#mn-busy h2').textContent = 'Importazione non riuscita'; setTimeout(function () { window.__mnPanel('main'); }, 1800); });
+  });
+})();
+</script>
+<script>
+/* Sicurezza e privacy: blocco con Face ID e/o PIN, richiesto dopo un tempo di inattività */
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var KEY = 'sec-v1', ACT = 'sec-act';
+  var cfg = load(), lastAct = Date.now(), tries = 0, waitUntil = 0, entry = '', busy = false;
+  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && typeof v === 'object') return { pin: v.pin || null, face: v.face || null, mins: [1, 2, 5, 10, 15].indexOf(v.mins) >= 0 ? v.mins : 5 }; } catch (e) {} return { pin: null, face: null, mins: 5 }; }
+  function persist() { try { if (cfg.pin || cfg.face) localStorage.setItem(KEY, JSON.stringify(cfg)); else localStorage.removeItem(KEY); } catch (e) {} }
+  function enabled() { return !!(cfg.pin || cfg.face); }
+  function touchAct() { lastAct = Date.now(); }
+  function saveAct() { try { localStorage.setItem(ACT, String(lastAct)); } catch (e) {} }
+  function b64(buf) { var s = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  function unb64(t) { var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function hashPin(pin, saltHex) {
+    var enc = new TextEncoder();
+    if (window.crypto && crypto.subtle) {
+      return crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+        var salt = new Uint8Array(saltHex.match(/../g).map(function (h) { return parseInt(h, 16); }));
+        return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' }, k, 256);
+      }).then(hex);
+    }
+    var h = 5381, t = saltHex + pin; for (var r = 0; r < 2000; r++) for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return Promise.resolve('f' + h.toString(16));
+  }
+
+  /* ---------- schermata di blocco ---------- */
+  var lock = $('sec-lock'), dots = $('sl-dots'), pad = $('sl-pad'), msg = $('sl-msg'), faceB = $('sl-face'), help = $('sl-help');
+  (function buildPad() {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+    keys.forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'sl-k'; b.textContent = k;
+      if (!k) { b.style.visibility = 'hidden'; b.tabIndex = -1; }
+      if (k === '⌫') b.setAttribute('aria-label', 'Cancella');
+      b.addEventListener('click', function () { if (!k) return; if (k === '⌫') { entry = entry.slice(0, -1); drawDots(); return; } pressDigit(k); });
+      pad.appendChild(b);
+    });
+  })();
+  function drawDots() {
+    var n = cfg.pin ? cfg.pin.n : 0; dots.textContent = '';
+    for (var i = 0; i < n; i++) { var d = document.createElement('i'); if (i < entry.length) d.className = 'on'; dots.appendChild(d); }
+  }
+  function showLock(why) {
+    if (!enabled()) return;
+    entry = ''; tries = 0;
+    try { var a = document.activeElement; if (a && a.blur) a.blur(); } catch (e) {}
+    lock.hidden = false; pad.hidden = !cfg.pin; dots.hidden = !cfg.pin; faceB.hidden = !cfg.face;
+    msg.textContent = cfg.pin && cfg.face ? 'Usa Face ID o inserisci il PIN.' : (cfg.pin ? 'Inserisci il PIN.' : 'Usa Face ID per entrare.');
+    help.hidden = true; drawDots();
+    if (cfg.face && why !== 'noauto') setTimeout(tryFace, 250);
+  }
+  function unlock() { lock.hidden = true; entry = ''; tries = 0; touchAct(); saveAct(); }
+  function pressDigit(k) {
+    if (busy) return;
+    if (Date.now() < waitUntil) { msg.textContent = 'Troppi tentativi. Riprova tra ' + Math.ceil((waitUntil - Date.now()) / 1000) + ' s.'; return; }
+    if (entry.length >= cfg.pin.n) return;
+    entry += k; drawDots();
+    if (entry.length === cfg.pin.n) {
+      busy = true;
+      hashPin(entry, cfg.pin.s).then(function (h) {
+        busy = false;
+        if (h === cfg.pin.h) { unlock(); return; }
+        tries++; entry = ''; drawDots(); dots.classList.add('bad'); setTimeout(function () { dots.classList.remove('bad'); }, 400);
+        if (tries >= 5) { waitUntil = Date.now() + 30000; tries = 0; msg.textContent = 'Troppi tentativi. Riprova tra 30 secondi.'; }
+        else msg.textContent = 'PIN errato. Riprova.';
+      }, function () { busy = false; entry = ''; drawDots(); msg.textContent = 'Errore. Riprova.'; });
+    }
+  }
+  function tryFace() {
+    if (!cfg.face || lock.hidden) return Promise.resolve(false);
+    if (!(navigator.credentials && window.PublicKeyCredential)) { help.hidden = false; help.textContent = 'Face ID non è disponibile qui.'; return Promise.resolve(false); }
+    return navigator.credentials.get({ publicKey: { challenge: rnd(32), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: unb64(cfg.face.id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } })
+      .then(function () { unlock(); return true; }, function (e) {
+        help.hidden = false;
+        help.textContent = (e && e.name === 'NotAllowedError') ? 'Riconoscimento annullato. Tocca “Usa Face ID” per riprovare.' : 'Face ID non ha funzionato. Se non parte più, rimuovi l’app dalla Home e installala di nuovo (i dati restano nel backup).';
+        return false;
+      });
+  }
+  faceB.addEventListener('click', function () { tryFace(); });
+
+  /* ---------- inattività ---------- */
+  ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'].forEach(function (ev) { document.addEventListener(ev, function () { if (lock.hidden) touchAct(); }, { passive: true, capture: true }); });
+  setInterval(function () {
+    if (!enabled() || !lock.hidden) return;
+    saveAct();
+    if (Date.now() - lastAct > cfg.mins * 60000) showLock('noauto');
+  }, 5000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (lock.hidden) saveAct(); return; }
+    if (!enabled() || !lock.hidden) return;
+    var a = +localStorage.getItem(ACT) || lastAct;
+    if (Date.now() - a > cfg.mins * 60000) showLock(); else touchAct();
+  });
+  window.addEventListener('pagehide', function () { if (lock.hidden) saveAct(); });
+  if (enabled()) { if (lock.hidden) { touchAct(); saveAct(); } else showLock(); }
+
+  /* ---------- menu Sicurezza e privacy ---------- */
+  var panel = $('mn-sec'), sFace = $('sec-face'), sPin = $('sec-pin'), sMins = $('sec-mins'), sMsg = $('sec-msg'), pinForm = $('sec-pinform'), pinChg = $('sec-pinchg'), minsRow = $('sec-minsrow');
+  function say(t, bad) { sMsg.textContent = t || ''; sMsg.className = bad ? 'bad' : ''; }
+  function refresh() {
+    sFace.checked = !!cfg.face; sPin.checked = !!cfg.pin; sMins.value = String(cfg.mins);
+    minsRow.hidden = !enabled(); pinChg.hidden = !cfg.pin; if (!cfg.pin) pinForm.hidden = true;
+  }
+  $('mn-sec-b').addEventListener('click', function () { refresh(); say(''); pinForm.hidden = true; window.__mnPanel('sec'); });
+  $('sec-set').addEventListener('click', function () { if (!pinForm.hidden) { $('sec-psave').click(); return; } pinForm.hidden = true; window.__mnPanel('main'); });
+  $('sec-back').addEventListener('click', function () { pinForm.hidden = true; window.__mnPanel('main'); });
+  sMins.addEventListener('change', function () { cfg.mins = +sMins.value; persist(); say('Il blocco scatta dopo ' + cfg.mins + (cfg.mins === 1 ? ' minuto' : ' minuti') + ' di inattività.'); });
+  sPin.addEventListener('change', function () {
+    if (sPin.checked) { $('sec-p1').value = ''; $('sec-p2').value = ''; pinForm.hidden = false; say('Scegli un PIN di 4–6 cifre.'); $('sec-p1').focus(); }
+    else { cfg.pin = null; persist(); pinForm.hidden = true; refresh(); say('Accesso con PIN disattivato.'); }
+  });
+  pinChg.addEventListener('click', function () { $('sec-p1').value = ''; $('sec-p2').value = ''; pinForm.hidden = false; say('Scegli il nuovo PIN.'); $('sec-p1').focus(); });
+  $('sec-pcancel').addEventListener('click', function () { pinForm.hidden = true; refresh(); say(''); });
+  ['sec-p1', 'sec-p2'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); }); });
+  $('sec-psave').addEventListener('click', function () {
+    var a = $('sec-p1').value, b = $('sec-p2').value;
+    if (!/^\d{4,6}$/.test(a)) { say('Il PIN deve avere da 4 a 6 cifre.', true); return; }
+    if (a !== b) { say('I due PIN non coincidono.', true); return; }
+    var salt = hex(rnd(16));
+    hashPin(a, salt).then(function (h) {
+      cfg.pin = { s: salt, h: h, n: a.length }; persist(); pinForm.hidden = true; refresh(); touchAct(); saveAct(); say('PIN attivato. Verrà richiesto a ogni accesso.');
+    }, function () { say('Non riesco a salvare il PIN su questo dispositivo.', true); });
+  });
+  sFace.addEventListener('change', function () {
+    if (!sFace.checked) { cfg.face = null; persist(); refresh(); say('Face ID disattivato.'); return; }
+    sFace.checked = false;
+    if (!(window.PublicKeyCredential && navigator.credentials && location.protocol === 'https:')) { say('Face ID funziona solo nell’app installata dalla schermata Home (indirizzo https). Qui non è disponibile.', true); return; }
+    var chk = PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable() : Promise.resolve(false);
+    chk.then(function (ok) {
+      if (!ok) { say('Questo dispositivo non ha Face ID o Touch ID attivo.', true); return; }
+      return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Turni', id: location.hostname }, user: { id: rnd(16), name: 'utente', displayName: 'Utente' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } })
+        .then(function (cred) { cfg.face = { id: b64(cred.rawId) }; persist(); touchAct(); saveAct(); refresh(); say(cfg.pin ? 'Face ID attivato. Il PIN resta come alternativa.' : 'Face ID attivato. Consiglio di attivare anche il PIN come alternativa.'); });
+    }).catch(function (e) { say((e && e.name === 'NotAllowedError') ? 'Operazione annullata.' : 'Non riesco ad attivare Face ID qui.', true); });
   });
 })();
 </script>
@@ -7352,5 +7565,4 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
-
 </html>
