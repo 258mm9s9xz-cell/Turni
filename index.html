@@ -129,10 +129,6 @@
     transition: border-color .15s ease, transform .15s ease;
   }
   .link:hover { border-color: var(--accent); }
-  .link { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; background-image: linear-gradient(rgba(90,160,242,.24), rgba(90,160,242,.24)); background-repeat: no-repeat; background-size: 0% 100%; }
-  .link.holding { animation: lnkfill 1s linear forwards; border-color: var(--accent); }
-  .link.armed { background-size: 100% 100%; border-color: var(--accent); }
-  @keyframes lnkfill { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
   .link:active { transform: scale(.985); }
   .globe {
     flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; overflow: hidden;
@@ -2247,29 +2243,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function linkEl(item, img) {
     var a = document.createElement('a');
     a.className = 'link';
+    a.href = item.url;
     a.rel = 'noopener noreferrer';
-    a.setAttribute('aria-label', item.label + ' — tieni premuto 1 secondo per aprire');
-    (function () {
-      var t = null, armed = false, sx = 0, sy = 0, clicked = false, fb = null;
-      function cancel() { clearTimeout(t); t = null; if (!armed) { a.classList.remove('holding'); a.removeAttribute('href'); } }
-      a.addEventListener('pointerdown', function (e) {
-        if (e.button && e.button !== 0) return;
-        cancel(); armed = false; clicked = false; sx = e.clientX; sy = e.clientY; a.classList.remove('armed'); a.classList.add('holding');
-        t = setTimeout(function () { armed = true; t = null; a.href = item.url; a.classList.remove('holding'); a.classList.add('armed'); try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {} }, 1000);
-      });
-      a.addEventListener('pointermove', function (e) { if (t && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 14) cancel(); });
-      a.addEventListener('pointerup', function () {
-        if (armed) { clearTimeout(fb); fb = setTimeout(function () { if (!clicked) { try { window.open(item.url, '_blank', 'noopener'); } catch (x) {} } a.classList.remove('armed'); a.removeAttribute('href'); armed = false; }, 350); }
-        else cancel();
-      });
-      a.addEventListener('pointercancel', function () { cancel(); a.classList.remove('armed'); a.removeAttribute('href'); armed = false; });
-      a.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-      a.addEventListener('dragstart', function (e) { e.preventDefault(); });
-      a.addEventListener('click', function (e) {
-        if (!armed) { e.preventDefault(); return; }
-        clicked = true; clearTimeout(fb); armed = false; setTimeout(function () { a.classList.remove('armed'); a.removeAttribute('href'); }, 400);
-      });
-    })();
     var g = document.createElement('span');
     g.className = 'globe';
     if (okImg(img)) {
@@ -6143,23 +6118,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vImport(){
     var h=head('Import',!(ctx&&ctx.home));
-    h+='<p class="hint">'+(MAN?'Scegli o scatta la foto del foglio dei turni, con la stessa struttura del PDF di stampa: la fai leggere a Claude e incolli qui la risposta. ':'Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. ')+'Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
-    if(MAN){
-    if(isStale()){if(!imp.target)imp.target='new';h+='<label class="f">Per quale settimana?<select id="impwk"><option value="new"'+(imp.target==='new'?' selected':'')+'>Nuova settimana dal '+wkLabel(iso(planMonday()))+'</option><option value="cur"'+(imp.target==='cur'?' selected':'')+'>Settimana attuale dal '+wkLabel(S.weekStart)+'</option></select></label>'}
-    var lim={maxCount:5,mediaTypes:['image/jpeg','image/png','image/webp','image/gif']};
-    h+='<div class="f">1) Foto o screenshot (anche più di una, fino a '+lim.maxCount+')'+
-      '<label class="filebtn" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia foto':'Scegli o scatta foto')+'</label>'+
-      '<input type="file" class="sr" id="imgf" accept="'+lim.mediaTypes.join(',')+'" multiple>'+
-      (imp.urls.length?'<span class="fn">'+imp.urls.length+(imp.urls.length===1?' foto caricata':' foto caricate')+'</span>':'')+'</div>';
-    if(imp.urls.length)h+='<div class="thumbs">'+imp.urls.map(function(u){return '<img src="'+u+'" alt="Anteprima del foglio">'}).join('')+'</div>';
-    h+='<div class="lbl">2) Falla leggere a Claude</div><p class="hint">Tocca “Invia a Claude” e scegli l’app Claude: le istruzioni vengono copiate negli appunti, incollale nel messaggio insieme alla foto.</p><button class="btn" type="button" data-act="imp-share" style="width:100%"'+(imp.files.length?'':' disabled')+'>Invia a Claude</button><button class="btn" type="button" data-act="imp-copy" style="width:100%;margin-top:8px">Copia solo le istruzioni</button>';
-    h+='<div class="lbl">3) Incolla la risposta</div><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Leggi i turni</button><p class="hint">Se la foto è piccola o sfocata, mandane più d’una, per esempio una per ogni riga di tabelle.</p>';
-    if(imp.err)h+='<p class="err">'+esc(imp.err)+'</p>';
-    }else{
-    if(!SMP)return h+'<p class="hint">Questa funzione non è disponibile in questa visualizzazione. Aprila dall’app Claude o da claude.ai.</p>';
-    if(!SMPLIM)return h+'<p class="hint">Preparo la funzione…</p>';
-    if(!SMPLIM.images)return h+'<p class="hint">Qui non posso inviare immagini a Claude. Riapri la pagina e riprova.</p>';
-    var lim=SMPLIM.images;
+    h+='<p class="hint">'+'Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. '+'Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
+    if(!SMP&&!MAN)return h+'<p class="hint">Questa funzione non è disponibile in questa visualizzazione. Aprila dall’app Claude o da claude.ai.</p>';
+    if(!SMPLIM&&!MAN)return h+'<p class="hint">Preparo la funzione…</p>';
+    if(!MAN&&!SMPLIM.images)return h+'<p class="hint">Qui non posso inviare immagini a Claude. Riapri la pagina e riprova.</p>';
+    var lim=MAN?{maxCount:5,mediaTypes:['image/jpeg','image/png','image/webp','image/gif']}:SMPLIM.images;
     if(isStale()){if(!imp.target)imp.target='new';h+='<label class="f">Per quale settimana?<select id="impwk"><option value="new"'+(imp.target==='new'?' selected':'')+'>Nuova settimana dal '+wkLabel(iso(planMonday()))+'</option><option value="cur"'+(imp.target==='cur'?' selected':'')+'>Settimana attuale dal '+wkLabel(S.weekStart)+'</option></select></label>'}
     h+='<div class="f">Foto o screenshot'+(lim.maxCount>1?' (anche più di una, fino a '+lim.maxCount+')':'')+
       '<label class="filebtn'+(imp.busy?' off':'')+'" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia foto':'Scegli foto')+'</label>'+
@@ -6172,8 +6135,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }else{
       h+='<button class="btn pri" type="button" data-act="imp-read" style="width:100%"'+(imp.files.length?'':' disabled')+'>Leggi i turni</button>';
     }
+    if(MAN&&imp.pasteOpen&&!imp.raw&&!imp.busy)h+='<div class="lbl">Risposta di Claude</div><p class="hint">Claude ti risponde con i turni letti: copia tutta la risposta e incollala qui.</p><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Usa la risposta</button><button class="btn" type="button" data-act="imp-copy" style="width:100%;margin-top:8px">Copia di nuovo le istruzioni</button>';
     if(imp.err)h+='<p class="err">'+esc(imp.err)+'</p>';
-    }
     if(imp.raw&&!imp.busy){
       var res=interpret(imp.raw),sels=S.shifts.filter(function(s){return s.kind==='sec'&&!s.ask&&!s.fix});
       var fullId=(fullDayShift()||{}).id,newN=[],seen={};
@@ -6238,6 +6201,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   async function readImport(){
     var kf=$('#impkey');if(kf&&kf.value.trim()){try{localStorage.setItem('ai-key',kf.value.trim())}catch(e){}}
+    if(MAN){if(!imp.files.length)return;shareImp();imp.pasteOpen=true;renderSheet();return}
     if(!SMP||!imp.files.length||imp.busy)return;
     imp.busy=true;imp.err='';imp.raw=null;imp.ctl=new AbortController();renderSheet();
     try{
