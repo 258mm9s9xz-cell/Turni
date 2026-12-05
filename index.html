@@ -41,7 +41,7 @@
   #hb-bar.two .homebtn { width: calc(50% - 4px); }
   #hb-bar.two .backbtn { margin-left: 8px; }
   .ov, .act-ov { padding-bottom: var(--bk-pad, 0px); box-sizing: border-box; }
-  #hb-bar .homebtn { pointer-events: auto; height: 40px; width: 50%; justify-content: center; padding: 0 16px 0 12px; background: color-mix(in srgb, var(--bg) 45%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: color-mix(in srgb, var(--chip-line) 70%, transparent); box-shadow: none; }
+  #hb-bar .homebtn { pointer-events: auto; height: 40px; width: 50%; justify-content: center; padding: 0 16px 0 12px; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: color-mix(in srgb, var(--chip-line) 70%, transparent); box-shadow: none; }
   #v-presenze, #v-turni, #v-ferie, #v-scadenze { padding-bottom: 72px; }
   #hb-bar .homebtn { position: relative; height: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   #hb-bar .homebtn::before { content: ""; position: absolute; inset: -10px -6px; }
@@ -2106,6 +2106,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (openToday) tryOpenToday(0);
     VIEWS.forEach(function (v) { document.getElementById('v-' + v).hidden = (v !== name); });
     window.__hbName = name; hbUpd();
+    if (name === 'presenze') { try { window.dispatchEvent(new Event('turni-ready')); } catch (e) {} }
     tabs.forEach(function (t) {
       var on = t.getAttribute('data-tab') === name;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -3929,6 +3930,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function dayItems() { return P().days[sel] || null; }
 
   function sexOf(n) { try { var T = window.__turniState && window.__turniState(), k = String(n || '').trim().toLowerCase(); var q = ((T && T.people) || []).filter(function (x) { return String(x.name || '').trim().toLowerCase() === k; })[0]; return (q && q.sex) || ''; } catch (e) { return ''; } }
+  window.addEventListener('turni-ready', function () { try { renderDay(); } catch (e) {} });
   function sexRows(items, cls) { var g = { M: [], F: [], '': [] }; items.forEach(function (it) { g[it.sex === 'M' || it.sex === 'F' ? it.sex : ''].push(it.html); }); return ['M', 'F', ''].filter(function (k) { return g[k].length; }).map(function (k) { return '<div class="' + cls + '">' + g[k].join('') + '</div>'; }).join(''); }
   function renderDay(focusSel) {
     var p = P(), items = dayItems(), d = parseKey(sel), tk = todayKey();
@@ -4815,6 +4817,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   var S=load();
   window.__turniState=function(){return S};
+  setTimeout(function(){try{window.dispatchEvent(new Event('turni-ready'))}catch(e){}},0);
   window.__turniOpen=function(v){try{openSheet(v)}catch(e){}};
   var KNOWN='turni-known-v1';
   (function(){try{if(localStorage.getItem(KNOWN)===null)localStorage.setItem(KNOWN,JSON.stringify((S&&S.people||[]).map(function(p){return String(p.name).toLowerCase()})))}catch(e){}})();
@@ -5726,6 +5729,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         '<label class="f" style="grid-column:1/-1">Ore di lavoro in domenica'+workSelS(H.work)+'</label>'+
         '</div>'+(split?'<div class="res">I turni principali durano <b>'+d+' minuti</b>: '+mm.map(function(x){var t=mainTimeFor(x.anc,H);return esc(x.name)+' '+fmt(t)}).join(' · ')+'</div>':'<div class="res">Orario continuato, senza pausa.</div>')+'</div>';
     }
+    h+='<div style="height:64px" aria-hidden="true"></div>';
     return h;
   }
   function timeSel(f,val,min,max){
