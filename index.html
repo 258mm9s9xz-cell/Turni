@@ -72,7 +72,7 @@
   .brand-b[hidden] { display: none; }
   .hero { position: relative; }
   .hero > div:last-child { padding-right: 0; }
-  .mn-gear { position: absolute; top: 0; right: 0; width: 30px; height: 30px; padding: 0; border-radius: 10px; border: 1.5px solid var(--chip-line); background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .mn-gear { position: absolute; top: 10px; right: 0; width: 30px; height: 30px; padding: 0; border-radius: 10px; border: 1.5px solid var(--chip-line); background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
   .mn-gear svg { width: 17px; height: 17px; }
   .act-box[hidden] { display: none; }
   .act-box .mn-i { text-align: center; }
@@ -83,6 +83,7 @@
   .mn-hint { text-align: center; font-size: 12.5px !important; }
   .eyebrow { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; }
   .today { margin-top: 6px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; text-transform: capitalize; }
+  .today span { font-size: 16px; }
   .week { margin-top: 4px; color: var(--muted); font-size: 14.5px; font-weight: 600; }
   .rule { width: 100%; margin: 0; border: 0; border-top: 1.5px solid var(--line); }
 
@@ -872,12 +873,10 @@ img{max-width:100%}
   .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; min-height: 38px; }
   .eyebrow svg { width: 20px; height: 20px; flex: none; }
   h1 { font-size: 34px; line-height: 1.06; font-weight: 800; letter-spacing: -.015em; }
-  .menu-pill {
-    flex: none; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 20px;
-    border: 1.5px solid var(--accent); border-radius:10px; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 16px;
-  }
-  .menu-pill svg { width: 20px; height: 20px; }
-  .menu-pill[aria-expanded="true"] { background: var(--panel2); color: var(--accent); }
+  .hero { position: relative; }
+  .menu-pill { position:absolute; top:10px; right:0; width:30px; height:30px; padding:0; border-radius:10px; border:1.5px solid var(--chip-line); background:transparent; color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; gap:0; }
+  .menu-pill svg { width: 17px; height: 17px; }
+  .menu-pill[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
   .status, .rule { display: none; }
   .sec-h { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .01em; }
   .sec-h svg { width: 22px; height: 22px; color: var(--muted); flex: none; }
@@ -1059,7 +1058,6 @@ img{max-width:100%}
   }
   @media (max-width: 380px) {
     h1 { font-size: 30px; }
-    .menu-pill { padding: 0 14px; font-size: 14px; gap: 8px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .opt, .cell, .chip { transition: background-color .12s, border-color .12s; }
@@ -1080,7 +1078,7 @@ img{max-width:100%}
       <h1>Registro<br>Presenze</h1>
       <div class="homeunder"><button type="button" class="homebtn" data-tab="home" id="hb-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button></div>
     </div>
-    <button type="button" class="menu-pill" id="btnSettings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Impostazioni</button>
+    <button type="button" class="menu-pill" id="btnSettings" aria-label="Impostazioni" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <div class="status"><span id="sync" role="status"></span></div>
   <hr class="rule">
@@ -1258,8 +1256,9 @@ button{font:inherit;color:inherit}
 .eyebrow{display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.2em;text-transform:uppercase;min-height:38px}
 .eyebrow svg{width:20px;height:20px;flex:none}
 h1{margin:0;font-size:34px;line-height:1.06;font-weight:800;letter-spacing:-.015em}
-.menu-pill{flex:none;display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 20px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px;cursor:pointer}
-.menu-pill svg{width:20px;height:20px}
+.hero{position:relative}
+.menu-pill{position:absolute;top:10px;right:0;width:30px;height:30px;padding:0;border-radius:10px;border:1.5px solid var(--chip-line);background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;gap:0}
+.menu-pill svg{width:17px;height:17px}
 .days{display:flex;align-items:center;gap:8px}
 .arrow{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:10px;border:1.5px solid var(--chip-line);background:var(--panel);color:var(--fg);cursor:pointer;padding:0}
 .arrow svg{width:20px;height:20px}
@@ -1466,7 +1465,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       <h1>Turni<br>Settimanali</h1>
       <div class="homeunder"><button type="button" class="homebtn" data-tab="home" id="hb-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Home</button></div>
     </div>
-    <button class="menu-pill" id="menu-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menù</button>
+    <button class="menu-pill" id="menu-btn" type="button" aria-label="Menù"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
   <nav class="days" aria-label="Giorni della settimana">
