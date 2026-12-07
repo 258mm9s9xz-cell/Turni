@@ -5075,8 +5075,20 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   /* chiavi temporanee: S.tkeys['idPersona|giorno']=true, solo per la settimana mostrata */
   function tkInit(){if(!S.tkeys||S.tkw!==S.weekStart){S.tkeys={};S.tkw=S.weekStart}}
+  /* giorno di chiusura: qualcuno ha "Festivo non lavorato" e nessuno ha un turno principale o di lavoro, l'attivita' resta chiusa e le chiavi non servono */
+  function closedDay(d){
+    var any=false,work=false;
+    S.people.forEach(function(p){
+      var c=S.cells[p.id+'|'+d],sh=c&&S.shifts.find(function(x){return x.id===c.s});
+      if(!sh)return;
+      if(sh.kind==='sec'&&/^festivo\s+non\s+lavorato$/i.test(sh.name))any=true;
+      else if(sh.kind==='main'||sh.kind==='work')work=true;
+    });
+    return any&&!work;
+  }
   function keyMissing(d,permOnly){
     tkInit();
+    if(closedDay(d))return [];
     var perm=S.people.filter(function(p){return p.keys});
     if(!perm.length)return [];
     var holders=permOnly?perm:S.people.filter(function(p){return p.keys||S.tkeys[p.id+'|'+d]});
@@ -6081,6 +6093,24 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   /* Trasforma la lettura dell'immagine in turni dell'app: orario speciale = turno principale,
      caselle grigie = turno secondario (tutta la giornata, oppure Rol con le ore). */
+  function impEaster(y){
+    var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+      h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+      mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+    return new Date(y,mo-1,da);
+  }
+  /* Data del giorno d (0=lunedi) nella settimana in cui verranno inseriti i turni; nome della festivita' o '' */
+  function impHoliday(d){
+    var mon;
+    if(isStale()&&imp.target!=='cur')mon=planMonday();
+    else{var p=S.weekStart.split('-').map(Number);mon=new Date(p[0],p[1]-1,p[2])}
+    var dt=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+d),y=dt.getFullYear(),mo=dt.getMonth(),da=dt.getDate();
+    var fix={'0-1':'Capodanno','0-6':'Epifania','3-25':'Festa della Liberazione','4-1':'Festa del Lavoro','5-2':'Festa della Repubblica','7-15':'Ferragosto','10-1':'Ognissanti','11-8':'Immacolata','11-25':'Natale','11-26':'Santo Stefano'};
+    if(fix[mo+'-'+da])return fix[mo+'-'+da];
+    var pm=impEaster(y);pm=new Date(pm.getFullYear(),pm.getMonth(),pm.getDate()+1);
+    if(pm.getMonth()===mo&&pm.getDate()===da)return 'Lunedì dell’Angelo';
+    return '';
+  }
   function interpret(raw){
     var idxs=[];getRows().forEach(function(r,i){if(r)idxs.push(i)});
     var out={days:[],warn:[]},rolSh=S.shifts.find(function(s){return s.kind==='sec'&&s.ask}),full=fullDayShift();
@@ -6122,6 +6152,26 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       out.days.push(day);
     });
     out.days.sort(function(a,b){return a.d-b.d});
+    /* Giorno festivo: se nessuno ha un turno principale e tutti sono segnati come secondari, la giornata e' "Festivo non lavorato" */
+    var fnl=S.shifts.find(function(s){return s.kind==='sec'&&/festiv/i.test(s.name)&&!s.ask&&!s.fix})||{id:'__fnl',name:'Festivo non lavorato',kind:'sec',virtual:true,nofix:true};
+    out.days.forEach(function(dy){
+      if(!dy.items.length||!dy.items.every(function(it){return it.kind==='sec'}))return;
+      var hn=impHoliday(dy.d);if(!hn)return;
+      dy.items.forEach(function(it){it.shift=fnl;it.h=0;delete it.h;delete it.r;delete it.x;it.fullday=false;it.holiday=hn});
+      dy.hol=hn;
+    });
+    /* Giorno festivo con persone che lavorano (turno principale): "Festivo lavorato" per la giornata intera, "Festivo lavorato 4" se lavorano solo mezza giornata (parte della colonna in grigio) */
+    var fl=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+lavorato$/i.test(s.name)&&!s.ask})||{id:'__fl',name:'Festivo lavorato',kind:'sec',virtual:true,nofix:true};
+    var fl4=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+lavorato\s+4h?$/i.test(s.name)&&!s.ask})||{id:'__fl4',name:'Festivo lavorato 4',kind:'sec',fix:4,norep:true,virtual:true};
+    out.days.forEach(function(dy){
+      if(dy.hol||!dy.items.some(function(it){return it.kind==='mk'}))return;
+      var hn=impHoliday(dy.d);if(!hn)return;
+      dy.items.forEach(function(it){
+        if(it.kind==='mk'){it.kind='sec';it.shift=fl;it.fullday=false;it.holiday=hn}
+        else if(it.kind==='sec'&&!it.fullday&&it.h){it.shift=fl4;it.h=4;it.holiday=hn}
+      });
+      dy.hol=hn;
+    });
     /* A ogni persona spettano 4 ore di Riposo a settimana: la prima mezza giornata da 4 ore è Riposo, il resto è Rol */
     var ripSh=S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4&&/riposo/i.test(s.name)})||S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4});
     if(ripSh&&rolSh){
@@ -6153,7 +6203,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function itemText(it){
     if(it.kind==='mk')return fmt(smin(it.shift));
-    if(it.kind==='sec')return it.shift.name+(it.h&&it.shift.name.indexOf(it.h+'h')<0?' '+it.h+'h':'')+(it.x?' + '+it.x.shift.name:'');
+    if(it.kind==='sec')return it.shift.name+(it.h&&it.shift.name.indexOf(it.h+'h')<0&&!/\s4$/.test(it.shift.name)?' '+it.h+'h':'')+(it.x?' + '+it.x.shift.name:'');
     return '—';
   }
   function vImport(){
@@ -6189,7 +6239,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
           var k=norm(it.name);
           if(!S.people.some(function(p){return norm(p.name)===k})&&!seen[k]){seen[k]=1;newN.push(cap(it.name))}
         });
-        h+='<div class="card"><h3>'+DAYFULL[dy.d]+' '+dayText(dy.d)+'</h3><div class="res">'+
+        h+='<div class="card"><h3>'+DAYFULL[dy.d]+' '+dayText(dy.d)+(dy.hol?' · '+esc(dy.hol):'')+'</h3><div class="res">'+
           (dy.items.length?dy.items.map(function(it){return '<b>'+esc(cap(it.name))+'</b> '+esc(itemText(it))}).join(' · '):'Nessuna persona letta')+'</div></div>';
       });
       if(!res.days.length)h+='<p class="hint">Non ho riconosciuto nessun giorno nell’immagine.</p>';
@@ -6265,7 +6315,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         var p=S.people.find(function(x){return norm(x.name)===norm(it.name)});
         if(!p){p={id:uid(),name:cap(it.name)};S.people.push(p);added++}
         var k=p.id+'|'+dy.d;delete S.cells[k];
-        var mkv=function(sh){if(sh&&sh.virtual){var ex=S.shifts.find(function(x){return x.name===sh.name&&x.kind==='sec'});if(!ex){ex={id:uid(),name:sh.name,kind:'sec',fix:4,norep:true};S.shifts.push(ex)}return ex}return sh};
+        var mkv=function(sh){if(sh&&sh.virtual){var ex=S.shifts.find(function(x){return x.name===sh.name&&x.kind==='sec'});if(!ex){ex={id:uid(),name:sh.name,kind:'sec'};if(!sh.nofix){ex.fix=4;ex.norep=true}S.shifts.push(ex)}return ex}return sh};
         it.shift=mkv(it.shift);if(it.x)it.x.shift=mkv(it.x.shift);
         if(it.kind==='mk'){S.cells[k]={s:it.shift.id,m:true};count++}
         else if(it.kind==='sec'){var c={s:it.shift.id,m:true};if(it.h){c.h=it.h;c.r=it.r}if(it.x)c.x={s:it.x.shift.id,h:it.x.h,r:it.x.r};S.cells[k]=c;count++}
@@ -6368,6 +6418,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var perm=S.people.filter(function(x){return x.keys});
     if(!p||!p.keys||perm.length<2)return out;
     WD().forEach(function(d){
+      if(closedDay(d))return;
       CD=d;
       try{
         keyMoments().forEach(function(mom){
