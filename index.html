@@ -4605,6 +4605,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var sh2 = S.shifts.filter(function (x) { return x.id === c.x.s; })[0];
       var b = sh2 && itemsFromShift(S, sh2, c.x, prof);
       if (b && a.every(isCombo) && b.every(isCombo) && a[0].type !== b[0].type) a = a.concat(b);
+      else if (b && a.length === 1 && a[0].type === 'lavoro' && b.every(isCombo)) a = b;
     }
     return cleanDay(a, customIds());
   }
@@ -4760,7 +4761,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         {id:'s3',name:'Ferie',kind:'sec'},
         {id:'s4',name:'Riposo',kind:'sec',fix:4,norep:true},
         {id:'s5',name:'Malattia',kind:'sec'},
-        {id:'s6',name:'Rol',kind:'sec',ask:ROL,norep:true}
+        {id:'s6',name:'Rol',kind:'sec',ask:ROL,norep:true,assoc:true}
       ],
       cells:{},
       days:[true,true,true,true,true,true,false]
@@ -4992,6 +4993,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(cov.indexOf(i)>=0)return {k:'sec',sh:sh,c:c,first:cov[0]===i};
       if(c.x){var sh2=S.shifts.find(function(y){return y.id===c.x.s});if(sh2&&sh2.kind==='sec'){var cv2=covered(c.x,sh2);if(cv2.indexOf(i)>=0)return {k:'sec',sh:sh2,c:c.x,first:cv2[0]===i}}}
       return {k:'one'};
+    }
+    if(c.x&&(sh.kind==='main'||sh.kind==='work')){
+      var shx=S.shifts.find(function(y){return y.id===c.x.s});
+      if(shx&&shx.kind==='sec'&&rowIndexOfTime(smin(sh))!==i){var cvx=covered(c.x,shx);if(cvx.indexOf(i)>=0)return {k:'sec',sh:shx,c:c.x,first:cvx[0]===i}}
     }
     if(sh.kind==='work'){
       if(HRS().mode!=='cont'&&!isPT(sh))return {k:'one'};
@@ -5501,7 +5506,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       WD().forEach(function(i){CD=i;
         var c=S.cells[p.id+'|'+i],s=c&&S.shifts.find(function(x){return x.id===c.s});
         var inner='',cls='sc',st='';
-        if(s&&s.kind==='main'){cls+=' on mn';st=' style="--sc:'+colorVar(s)+'"';inner=fmt(smin(s))}
+        if(s&&s.kind==='main'){cls+=' on mn';st=' style="--sc:'+colorVar(s)+'"';inner=fmt(smin(s));var sx0=c.x&&S.shifts.find(function(y){return y.id===c.x.s});if(sx0)inner+='<br>'+esc(sx0.name)+(c.x.h?' '+c.x.h+'h':'')}
         else if(s&&s.kind==='work'){if(HRS().mode==='cont'||isPT(s)){cls+=' on';st=' style="--sc:'+colorVar(s)+'"';inner=wabbr(s)}}
         else if(s){cls+=' yel';var s2=c.x&&S.shifts.find(function(y){return y.id===c.x.s});inner=s2?esc(s.name)+(c.h?' '+c.h+'h':'')+'<br>'+esc(s2.name)+(c.x.h?' '+c.x.h+'h':''):esc(s.name)+(c.h?'<br>'+c.h+'h':'')}
         h+='<td><button class="'+cls+'" type="button" data-d="'+i+'"'+st+'>'+inner+'</button></td>';
@@ -5879,6 +5884,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function overlap(a,b){return a.some(function(v){return b.indexOf(v)>=0})}
   function putSec(sh,cell){
     var k=ctx.p+'|'+ctx.d,cur=S.cells[k];
+    if(cur&&sh.assoc){var msh=S.shifts.find(function(y){return y.id===cur.s});if(msh&&(msh.kind==='main'||msh.kind==='work')){cur.x=cell;commit();closeAlert();return true}}
     if(!cur||!isPartial(sh))return false;
     var csh=S.shifts.find(function(y){return y.id===cur.s});
     if(!csh||csh.kind!=='sec'||!isPartial(csh))return false;
@@ -5893,6 +5899,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       cur.x=cell;
     }
     commit();closeAlert();return true;
+  }
+  /* un turno associabile gia' presente nella giornata resta quando assegno un turno principale */
+  function keepAssoc(nc){
+    var old=S.cells[ctx.p+'|'+ctx.d];if(!old)return nc;
+    var osh=S.shifts.find(function(y){return y.id===old.s});
+    if(osh&&osh.kind==='sec'&&osh.assoc){nc.x={s:old.s,m:true};if(old.h)nc.x.h=old.h;if(old.r!==undefined)nc.x.r=old.r}
+    else if(osh&&(osh.kind==='main'||osh.kind==='work')&&old.x){var xs=S.shifts.find(function(y){return y.id===old.x.s});if(xs&&xs.assoc)nc.x=old.x}
+    return nc;
   }
   function afterSec(sh,cell){
     if(putSec(sh,cell))return;
@@ -5954,7 +5968,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var lab=s.kind==='main'?fmt(smin(s))+' · ':'';
     return head('Rinomina turno',false)+'<p class="hint">'+esc(lab)+'Il nome compare nel menu delle caselle e nella stampa.</p>'+
       '<div class="addrow"><input id="rns" type="text" maxlength="24" value="'+esc(s.name)+'" autocomplete="off"><button class="btn pri" type="button" data-act="saverens">Salva</button></div>'+
-      (s.kind==='sec'?'<label class="chk" style="margin-top:10px"><input id="rnrep" type="checkbox"'+(s.norep?'':' checked')+'>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label>':'')+
+      (s.kind==='sec'?'<label class="chk" style="margin-top:10px"><input id="rnrep" type="checkbox"'+(s.norep?'':' checked')+'>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><label class="chk" style="margin-top:8px"><input id="rnas" type="checkbox"'+(s.assoc?' checked':'')+'>Associabile (insieme a un turno principale)</label>':'')+
       '<div style="margin-top:10px"><button class="btn" type="button" data-act="go" data-v="turni" style="width:100%">Annulla</button></div>';
   }
   function saveRenShift(){
@@ -5963,6 +5977,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!n){toast('Il nome non può essere vuoto');return}
     s.name=n;
     if(s.kind==='sec'&&$('#rnrep')){if($('#rnrep').checked)delete s.norep;else s.norep=true}
+    if(s.kind==='sec'&&$('#rnas')){if($('#rnas').checked)s.assoc=true;else delete s.assoc}
     commit();view='turni';renderSheet();toast('Turno aggiornato');
   }
   function vTurni(){
@@ -5978,14 +5993,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     h+='<div class="lbl">Secondari</div>';
     if(!secs.length)h+='<p class="hint">Nessun turno.</p>';
     secs.forEach(function(s){
-      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Rinomina</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
+      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Rinomina</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
     });
     h+='<div class="lbl">Aggiungi un turno</div><div class="card">'+
       '<div class="fg"><label class="f">Tipo<select id="nt"><option value="main">Principale (orario di entrata o uscita)</option><option value="sec">Secondario (ferie, riposo…)</option></select></label>'+
       '<label class="f">Nome<input id="ns" type="text" maxlength="24" placeholder="Es. Entrata posticipata" autocomplete="off"></label></div>'+
       '<div id="mainf"><div style="margin-top:8px"><label class="f">Orario<input id="nst" type="time" value="10:30"></label></div>'+
         '<label class="chk"><input id="nsg" type="checkbox">Una sola persona al giorno</label></div>'+
-      '<div id="secf" hidden><label class="f">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label></div>'+
+      '<div id="secf" hidden><label class="f">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
       '<div style="margin-top:14px"><button class="btn pri" type="button" data-act="adds" style="width:100%">Aggiungi turno</button></div></div>';
     return h;
   }
@@ -6566,6 +6581,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!T.mid)T.mid=d.mid;
     if(!T.spl||T.spl.bs!==undefined)T.spl=d.spl;
     if(!S.migRep){S.migRep=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&/riposo|^rol$|104|recupero|^ferie\s*4\s*(h|ore)?$/i.test(String(s.name).trim()))s.norep=true})}
+    if(!S.migAssoc){S.migAssoc=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&(/^rol$/i.test(String(s.name).trim())||/104/.test(s.name)||(/ferie/i.test(s.name)&&(s.fix===4||/mezza|met[àa]|4\s*(h|ore)/i.test(s.name)))))s.assoc=true})}
     if(!S.migRip){S.migRip=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&s.name==='Riposo'&&!s.ask&&!s.fix)s.fix=4})}
     delete T.wa;delete T.wb;delete T.minN;
     rotInit();
@@ -6775,6 +6791,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var dv=$('#ndur')?$('#ndur').value:'all',ns={id:uid(),name:name,kind:'sec'};
       if(dv==='ask')ns.ask=ROL;else if(dv!=='all')ns.fix=Number(dv);
       if($('#nrep')&&!$('#nrep').checked)ns.norep=true;
+      if($('#nas')&&$('#nas').checked)ns.assoc=true;
       S.shifts.push(ns);
     }
     commit();renderSheet();toast('Turno aggiunto');
@@ -6974,9 +6991,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         }catch(err){fallback()}
         break}
       case 'pickw':
-        S.cells[ctx.p+'|'+ctx.d]={s:b.dataset.s,m:true};commit();closeAlert();break;
+        S.cells[ctx.p+'|'+ctx.d]=keepAssoc({s:b.dataset.s,m:true});commit();closeAlert();break;
       case 'pickm':
-        S.cells[ctx.p+'|'+ctx.d]={s:b.dataset.s,m:true};commit();closeAlert();break;
+        S.cells[ctx.p+'|'+ctx.d]=keepAssoc({s:b.dataset.s,m:true});commit();closeAlert();break;
       case 'picks':{
         var sh=S.shifts.find(function(x){return x.id===b.dataset.s});if(!sh)break;
         if(sh.ask){ctx.s=sh.id;view='rol';renderSheet();break}
