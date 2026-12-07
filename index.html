@@ -2101,8 +2101,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     /* #assenza: link per i Comandi rapidi del telefono. Apre le Presenze e il foglio di oggi per cambiare i dati. */
     var openToday = (name === 'assenza');
     if (openToday) name = 'presenze';
+    var openImp = (name === 'turni-import');
+    if (openImp) name = 'turni';
     if (VIEWS.indexOf(name) < 0) name = 'home';
     if (openToday) tryOpenToday(0);
+    if (openImp) (function t(n) { try { if (window.__turniOpen) { window.__turniOpen('import'); return; } } catch (e) {} if (n < 30) setTimeout(function () { t(n + 1); }, 200); })(0);
     VIEWS.forEach(function (v) { document.getElementById('v-' + v).hidden = (v !== name); });
     window.__hbName = name; hbUpd();
     if (name === 'presenze') { try { window.dispatchEvent(new Event('turni-ready')); } catch (e) {} }
@@ -4818,12 +4821,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   window.__turniState=function(){return S};
   (function(){
     window.__turniText=function(){
-      return JSON.stringify({app:'turni-export',version:1,at:Date.now(),weekStart:S.weekStart,days:S.days,
+      return JSON.stringify({app:'turni-export',version:1,at:Date.now(),from:(MAN?location.origin+location.pathname:''),weekStart:S.weekStart,days:S.days,
         people:S.people.map(function(p){return {id:p.id,name:p.name,contract:p.contract||'full',sex:p.sex||'',keys:!!p.keys,hc:!!p.hc}}),
         shifts:JSON.parse(JSON.stringify(S.shifts)),cells:S.cells,tkeys:S.tkeys||{}});
     };
     window.__exportTurni=function(){
-      var data={app:'turni-export',version:1,at:Date.now(),weekStart:S.weekStart,days:S.days,
+      var data={app:'turni-export',version:1,at:Date.now(),from:(MAN?location.origin+location.pathname:''),weekStart:S.weekStart,days:S.days,
         people:S.people.map(function(p){return {id:p.id,name:p.name,contract:p.contract||'full',sex:p.sex||'',keys:!!p.keys,hc:!!p.hc}}),
         shifts:JSON.parse(JSON.stringify(S.shifts)),cells:S.cells,tkeys:S.tkeys||{}};
       var blob=new Blob([JSON.stringify(data)],{type:'application/json'}),name='turni-settimana-'+(S.weekStart||'')+'.json';
@@ -4836,6 +4839,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     };
     function applyTurni(d){
       if(!d||d.app!=='turni-export'||!d.cells||!Array.isArray(d.people)||!d.weekStart)return false;
+      try{if(d.from&&!MAN&&/^https:\/\//.test(d.from))localStorage.setItem('pwa-url',d.from)}catch(e){}
       var pm={},sm={};
       d.people.forEach(function(op){
         var f=S.people.find(function(x){return norm(x.name)===norm(op.name)});
@@ -6253,7 +6257,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(res.days.length)h+='<p class="hint">Controlla i turni qui sopra. Applicando, vengono sostituiti i turni dei giorni e delle persone letti. Gli altri restano come sono.</p><button class="btn pri" type="button" data-act="imp-apply" style="width:100%">Applica alla tabella</button>';
     }
     h+='<button class="btn" type="button" data-act="imp-export" style="width:100%;margin-top:14px">Esporta turni</button><p class="hint">Salva su file i turni della settimana assegnati: poi li importi nell’altra app con “Scegli”.</p>';
-    h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1">Copia turni</button><button class="btn" type="button" data-act="imp-tpaste" style="flex:1">Incolla turni</button></div><p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
+    (function(){var st='flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px;text-align:center;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box',mid;
+      if(MAN)mid='<a class="btn" href="'+ARTIFACT_URL+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’artifact</a>';
+      else{var pu='';try{pu=localStorage.getItem('pwa-url')||''}catch(e){}
+        mid=pu?'<a class="btn" href="'+esc(pu.split('#')[0])+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’app</a>':'<button class="btn" type="button" data-act="imp-gopwa" style="'+st+'">Vai all’app</button>'}
+      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div>'})();
+    h+='<p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
+    if(imp.tmode==='url')h+='<p class="hint">Scrivi l’indirizzo della tua app (lo trovi nella barra di Safari quando la apri). Lo ricordo per le prossime volte.</p><input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
     if(imp.tmode==='copy')h+='<p class="hint">Non sono riuscito a copiare in automatico: tieni premuto sul testo, scegli “Seleziona tutto” e poi “Copia”.</p><textarea id="tcopyout" rows="5" readonly style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+esc(imp.ttext||'')+'</textarea>';
     if(imp.tmode==='paste')h+='<textarea id="tpastein" rows="5" placeholder="Incolla qui i turni copiati" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-tapply" style="width:100%">Importa i turni incollati</button>';
     return h;
@@ -6296,6 +6306,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       navigator.share(d).then(function(){toast('Istruzioni copiate: incollale in Claude')},function(e){if(e&&e.name!=='AbortError')toast('Istruzioni copiate: apri Claude e allega la foto')});
     }catch(e){toast('Istruzioni copiate: apri Claude e allega la foto')}
   }
+  var ARTIFACT_URL='https://claude.ai/artifact/Nyf2DS9RJPazT9hWN3raFa';
   function turniCopy(){
     var tx=window.__turniText?window.__turniText():'';
     function fb(){imp.tmode='copy';imp.ttext=tx;renderSheet();setTimeout(function(){var a=$('#tcopyout');if(a){a.focus();a.select()}},50)}
@@ -6933,6 +6944,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-copy':copyPrompt();break;
       case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
       case 'imp-tcopy':turniCopy();break;
+      case 'imp-gopwa':imp.tmode='url';renderSheet();break;
+      case 'imp-pwasave':(function(){var i=$('#pwaurl'),u=i?i.value.trim():'';if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{localStorage.setItem('pwa-url',u)}catch(e){}imp.tmode='';renderSheet();try{window.open(u.split('#')[0]+'#turni-import','_blank','noopener')}catch(e){}})();break;
       case 'imp-tpaste':imp.tmode='paste';renderSheet();break;
       case 'imp-tapply':turniPasteApply();break;
       case 'imp-share':shareImp();break;
