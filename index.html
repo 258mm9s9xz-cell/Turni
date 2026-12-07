@@ -4817,6 +4817,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var S=load();
   window.__turniState=function(){return S};
   (function(){
+    window.__turniText=function(){
+      return JSON.stringify({app:'turni-export',version:1,at:Date.now(),weekStart:S.weekStart,days:S.days,
+        people:S.people.map(function(p){return {id:p.id,name:p.name,contract:p.contract||'full',sex:p.sex||'',keys:!!p.keys,hc:!!p.hc}}),
+        shifts:JSON.parse(JSON.stringify(S.shifts)),cells:S.cells,tkeys:S.tkeys||{}});
+    };
     window.__exportTurni=function(){
       var data={app:'turni-export',version:1,at:Date.now(),weekStart:S.weekStart,days:S.days,
         people:S.people.map(function(p){return {id:p.id,name:p.name,contract:p.contract||'full',sex:p.sex||'',keys:!!p.keys,hc:!!p.hc}}),
@@ -6248,6 +6253,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(res.days.length)h+='<p class="hint">Controlla i turni qui sopra. Applicando, vengono sostituiti i turni dei giorni e delle persone letti. Gli altri restano come sono.</p><button class="btn pri" type="button" data-act="imp-apply" style="width:100%">Applica alla tabella</button>';
     }
     h+='<button class="btn" type="button" data-act="imp-export" style="width:100%;margin-top:14px">Esporta turni</button><p class="hint">Salva su file i turni della settimana assegnati: poi li importi nell’altra app con “Scegli”.</p>';
+    h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1">Copia turni</button><button class="btn" type="button" data-act="imp-tpaste" style="flex:1">Incolla turni</button></div><p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
+    if(imp.tmode==='copy')h+='<p class="hint">Non sono riuscito a copiare in automatico: tieni premuto sul testo, scegli “Seleziona tutto” e poi “Copia”.</p><textarea id="tcopyout" rows="5" readonly style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+esc(imp.ttext||'')+'</textarea>';
+    if(imp.tmode==='paste')h+='<textarea id="tpastein" rows="5" placeholder="Incolla qui i turni copiati" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-tapply" style="width:100%">Importa i turni incollati</button>';
     return h;
   }
   function impErr(e){
@@ -6287,6 +6295,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(navigator.canShare&&!navigator.canShare(d))d={files:imp.files};
       navigator.share(d).then(function(){toast('Istruzioni copiate: incollale in Claude')},function(e){if(e&&e.name!=='AbortError')toast('Istruzioni copiate: apri Claude e allega la foto')});
     }catch(e){toast('Istruzioni copiate: apri Claude e allega la foto')}
+  }
+  function turniCopy(){
+    var tx=window.__turniText?window.__turniText():'';
+    function fb(){imp.tmode='copy';imp.ttext=tx;renderSheet();setTimeout(function(){var a=$('#tcopyout');if(a){a.focus();a.select()}},50)}
+    try{navigator.clipboard.writeText(tx).then(function(){imp.tmode='';toast('Turni copiati: incollali nell’altra app con “Incolla turni”')},fb)}catch(e){fb()}
+  }
+  function turniPasteApply(){
+    var ta=$('#tpastein'),t=ta?ta.value:'',a=t.indexOf('{'),z=t.lastIndexOf('}'),d=null;
+    if(a>=0&&z>a){try{d=JSON.parse(t.slice(a,z+1))}catch(e){}}
+    if(window.__applyTurni&&window.__applyTurni(d)){imp.tmode='';toast('Turni importati: settimana dal '+d.weekStart);closeSheet()}
+    else toast('Testo non valido: incolla i turni copiati con “Copia turni”');
   }
   function copyPrompt(){
     try{navigator.clipboard.writeText(IMPORT_PROMPT).then(function(){toast('Istruzioni copiate')},function(){toast('Non riesco a copiare')})}catch(e){toast('Non riesco a copiare')}
@@ -6913,6 +6932,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-read':readImport();break;
       case 'imp-copy':copyPrompt();break;
       case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
+      case 'imp-tcopy':turniCopy();break;
+      case 'imp-tpaste':imp.tmode='paste';renderSheet();break;
+      case 'imp-tapply':turniPasteApply();break;
       case 'imp-share':shareImp();break;
       case 'imp-paste':pasteImport();break;
       case 'imp-stop':if(imp.ctl)imp.ctl.abort();break;
