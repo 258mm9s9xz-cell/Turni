@@ -6045,7 +6045,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     else toast(all?'Chiavi temporanee tolte a '+pp.name:'Chiavi temporanee a '+pp.name+': '+days.map(function(d){return DAYS[d]}).join(', '));
   }
   function vRenShift(){
-    var s=S.shifts.find(function(x){return x.id===ctx.sid});
+    var s=S.shifts.find(function(x){return ctx&&x.id===ctx.sid});
     if(!s)return head('Modifica turno',false);
     var h=head('Modifica turno',false)+'<div class="fg"><label class="f">Nome<input id="rns" type="text" maxlength="24" value="'+esc(s.name)+'" autocomplete="off"></label></div>';
     if(s.kind==='main'){
@@ -6484,8 +6484,16 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var H=S.hours;
     return H.mode==='split'?fmt(H.sm)+'–'+fmt(H.bsm)+' / '+fmt(H.bem)+'–'+fmt(H.em):fmt(H.sm)+'–'+fmt(H.em);
   }
+  function remSelIds(){
+    var ids=S.remSel;
+    if(!ids)ids=S.remPerson==='all'?S.people.map(function(p){return p.id}):(S.remPerson?[S.remPerson]:[]);
+    ids=ids.filter(function(i){return S.people.some(function(p){return p.id===i})});
+    if(!ids.length&&S.people.length)ids=[S.people[0].id];
+    return ids;
+  }
   function remPerson(){
-    return S.people.find(function(p){return p.id===S.remPerson})||S.people[0]||null;
+    var ids=remSelIds();
+    return S.people.find(function(p){return p.id===ids[0]})||S.people[0]||null;
   }
   /* Un solo promemoria per tutta la settimana: i giorni lavorati, ognuno con il suo turno. */
   function remLines(p){
@@ -6554,13 +6562,43 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var who=leaveWho(it),first=it.map(function(i){return i.iso}).sort()[0];
     return '\n\nInoltre, poiché ci sono '+who+' in programma ('+it.map(function(i){return i.iso+' '+i.kind}).join(', ')+'), crea nell’app Promemoria un promemoria intitolato esattamente “Devi inviare la richiesta di '+who+' al capo area”, che si ripete ogni giorno a partire da oggi, e che continua a ripresentarsi finché io non lo elimino o lo completo; se non viene eliminato, deve ripetersi fino al giorno prima del primo evento ('+first+'). Se esiste già un promemoria con lo stesso titolo, aggiornalo invece di duplicarlo.';
   }
+  function remAll(){return remSelIds().length>1}
+  /* Più persone: un evento separato per ciascuna, nel suo orario ("Nome •ora") */
+  function remEventsAll(){
+    var out=[];
+    WD().forEach(function(d){
+      var rows=[];
+      var sel=remSelIds();
+      S.people.forEach(function(p){
+        if(sel.indexOf(p.id)<0)return;
+        var c=S.cells[p.id+'|'+d],sh=c&&S.shifts.find(function(x){return x.id===c.s});
+        if(sh&&sh.kind!=='main'&&sh.kind!=='work'){
+          var l=remLines(p)[WD().indexOf(d)];
+          out.push({iso:iso(dayDate(d)),title:p.name+' '+l.slice(l.indexOf(': ')+2),lab:DAYS[d]+' '+dayText(d)+' · '+p.name,end:'',start:''});
+        }
+      });
+      S.people.forEach(function(p,i){
+        if(sel.indexOf(p.id)<0)return;
+        var c=S.cells[p.id+'|'+d],sh=c&&S.shifts.find(function(x){return x.id===c.s});
+        if(sh&&sh.kind==='main'&&sh.time){var mm=smin(sh);rows.push({n:p.name,m:mm,i:i})}
+      });
+      if(!rows.length)return;
+      rows.sort(function(a,b){return a.m-b.m||a.i-b.i});
+      rows.forEach(function(r){
+        var t=pad(Math.floor(r.m/60))+':'+pad(r.m%60);
+        out.push({iso:iso(dayDate(d)),title:r.n,lab:DAYS[d]+' '+dayText(d)+' · '+r.n,end:t,start:t});
+      });
+    });
+    return out;
+  }
   function remEvents(p){
+    if(remAll())return remEventsAll();
     var out=[];
     WD().forEach(function(d){
       var l=remLines(p)[WD().indexOf(d)],what=l.slice(l.indexOf(': ')+2);
       var c0=S.cells[p.id+'|'+d],sh0=c0&&S.shifts.find(function(x){return x.id===c0.s}),end='',start='';
       if(sh0&&sh0.kind==='main'&&sh0.time){var mm=smin(sh0);end=pad(Math.floor(mm/60))+':'+pad(mm%60);var st0=mm;start=pad(Math.floor(st0/60))+':'+pad(st0%60)}
-      out.push({iso:iso(dayDate(d)),title:end?'Turno':'Turno '+what.replace(/^ore /,''),lab:DAYS[d]+' '+dayText(d),end:end,start:start});
+      out.push({iso:iso(dayDate(d)),title:end?p.name:p.name+' '+what.replace(/^ore /,''),lab:DAYS[d]+' '+dayText(d),end:end,start:start});
     });
     return out;
   }
@@ -6588,10 +6626,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function remText(){
     var p=remPerson();if(!p)return '';
-    var evs=remEvents(p),full=evs.filter(function(e){return !e.end}),tim=evs.filter(function(e){return e.end});
-    return 'Crea nell’app Calendario, nel calendario “Lavoro”, un evento per ciascun giorno qui sotto, per '+p.name+'. Gli eventi non hanno note e gli eventi di tutto il giorno non hanno avvisi. Se esiste già un evento “Turno …” in quel giorno, aggiornalo. Il titolo va scritto esattamente come indicato.'+
+    var evs=remEvents(p),ALL=remAll(),full=evs.filter(function(e){return !e.end}),tim=evs.filter(function(e){return e.end});
+    return 'Crea nell’app Calendario, nel calendario “Lavoro”, un evento per ciascun giorno qui sotto, per '+(ALL?remSelIds().map(function(i){return S.people.find(function(x){return x.id===i}).name}).join(', '):p.name)+'. Gli eventi non hanno note e gli eventi di tutto il giorno non hanno avvisi. '+(ALL?'Ogni persona ha il suo evento separato, nel suo orario. Se esiste già un evento dei turni della stessa persona (anche con il vecchio titolo “Turno …”) in quel giorno, aggiornalo; se nello stesso giorno ce n’è uno con più nomi nel titolo, eliminalo.':'Se esiste già un evento di turno di quella persona in quel giorno, aggiornalo.')+' Il titolo va scritto esattamente come indicato.'+
       (full.length?'\n\nEventi di tutto il giorno (data | titolo):\n'+full.map(function(e){return e.iso+' | '+e.title}).join('\n'):'')+
-      (tim.length?'\n\nEventi con orario, con inizio e fine uguali all’ora del turno, così non risultano più in corso dopo quell’ora Per ognuno aggiungi una notifica all’ora esatta del turno (avviso a 0 minuti prima) (data | ora inizio–ora fine | titolo):\n'+tim.map(function(e){return e.iso+' | '+e.start+'–'+e.end+' | '+e.title}).join('\n'):'')+keyText(p)+alarmText(p)+leaveText(p);
+      (tim.length?'\n\nEventi con orario, con inizio e fine uguali all’ora del turno, così non risultano più in corso dopo quell’ora Per ognuno aggiungi una notifica all’ora esatta del turno (avviso a 0 minuti prima) (data | ora inizio–ora fine | titolo):\n'+tim.map(function(e){return e.iso+' | '+e.start+'–'+e.end+' | '+e.title}).join('\n'):'')+(ALL?'':keyText(p)+alarmText(p)+leaveText(p));
   }
   function keyText(p){
     var ke=remKeyEvents(p);if(!ke.length)return '';
@@ -6603,13 +6641,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!S.people.length)return h+'<p class="hint">Aggiungi prima il personale.</p>';
     var p=remPerson(),ev=remEvents(p);
     h+='<p class="hint">Un evento al giorno nel Calendario con il turno, per la settimana mostrata nell’app. Con Siri puoi chiedere “che turno faccio domani?”. Compila prima la tabella dei turni.</p>'+
-      '<label class="f">Per chi<select id="remp">'+S.people.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>'+
-      '<div id="fb2"></div><button class="btn pri" type="button" data-act="rem-copy" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:14px 0 14px">Copia la richiesta per Claude</button>'+
+      '<div class="lbl">Per chi · puoi sceglierne più di una</div>'+S.people.map(function(x){return '<label class="chk" style="margin-top:6px"><input class="remck" type="checkbox" value="'+x.id+'"'+(remSelIds().indexOf(x.id)>=0?' checked':'')+'>'+esc(x.name)+'</label>'}).join('')+
+      '<div id="fb2"></div><button class="btn pri" type="button" data-act="rem-copy" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:14px 0 8px">Copia la richiesta per Claude</button><button class="btn" type="button" data-act="rem-go" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:0 0 14px;color:var(--accent)">Passa a Claude</button>'+
       '<div class="lbl">Eventi da creare · '+esc(weekRange())+'</div>'+
       '<ul class="rem-list">'+ev.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>'+esc(e.title)+'</small></li>'}).join('')+'</ul>'+
-      (function(){var ke=remKeyEvents(p);return ke.length?'<div class="lbl">Avvisi chiavi · da solo con le chiavi</div><ul class="rem-list">'+ke.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>'+esc(e.title)+' · alle '+e.endTime+'</small></li>'}).join('')+'</ul>':''})()+
+      (function(){var ke=remAll()?[]:remKeyEvents(p);return ke.length?'<div class="lbl">Avvisi chiavi · da solo con le chiavi</div><ul class="rem-list">'+ke.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>'+esc(e.title)+' · alle '+e.endTime+'</small></li>'}).join('')+'</ul>':''})()+
       '<p class="hint">Da questa pagina non posso scrivere nel Calendario. La richiesta si copia da sola quando tocchi il tasto Promemoria: incollala in una chat con Claude dall’app sul telefono e gli eventi vengono creati subito.</p>'+
-      (function(){var al=remAlarms(p);return al.length?'<div class="lbl">Sveglie · '+hm(alarmSel.min)+' prima</div><ul class="rem-list">'+al.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>sveglia alle '+hmp(e.wake)+' · '+e.part+' (lavoro dalle '+hmp(e.start)+')</small></li>'}).join('')+'</ul>':''})()+
+      (function(){var al=remAll()?[]:remAlarms(p);return al.length?'<div class="lbl">Sveglie · '+hm(alarmSel.min)+' prima</div><ul class="rem-list">'+al.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>sveglia alle '+hmp(e.wake)+' · '+e.part+' (lavoro dalle '+hmp(e.start)+')</small></li>'}).join('')+'</ul>':''})()+
       '';
     return h;
   }
@@ -7004,7 +7042,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return;
     }
     if(t.id==='impwk'){imp.target=t.value;return}
-    if(t.id==='remp'){S.remPerson=t.value;save();renderSheet();return}
+    if(t.classList&&t.classList.contains('remck')){
+      var ids=remSelIds().filter(function(i){return i!==t.value});
+      if(t.checked)ids.push(t.value);
+      if(!ids.length)ids=[t.value];
+      ids=S.people.map(function(p){return p.id}).filter(function(i){return ids.indexOf(i)>=0});
+      S.remSel=ids;S.remPerson=ids[0];save();renderSheet();return}
     if(t.id==='wk'){
       if(!t.value)return;
       var p=t.value.split('-').map(Number);
@@ -7090,6 +7133,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-stop':if(imp.ctl)imp.ctl.abort();break;
       case 'imp-apply':applyImport();break;
       case 'rem-copy':copyReminders();break;
+      case 'rem-go':copyReminders();try{var ga=document.createElement('a');ga.href='https://claude.ai/code/session_01UdwGAyXn72EYkiQihqbRe3';ga.target='_blank';ga.rel='noopener';document.body.appendChild(ga);ga.click();ga.remove()}catch(e){}break;
       case 'al-no':alarmSel.on=false;openSheet('promemoria',{home:true});remAuto();break;
       case 'al-yes':openSheet('remsv',{home:true});break;
       case 'al-back':openSheet('remq',{home:true});break;
