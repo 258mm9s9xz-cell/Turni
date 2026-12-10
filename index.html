@@ -1263,7 +1263,7 @@ tr.band td{padding:0;background:var(--band)}
 .sum tr.hl th.lab{color:var(--accent)}
 .sumH{justify-content:flex-end}
 .sum.nonames th.lab{width:40px;min-width:40px;max-width:40px;padding-left:4px;padding-right:4px;font-size:0}
-.sum.nonames tbody th.lab{visibility:hidden}
+.sum.nonames tbody th.lab{font-size:12px;text-align:center}
 .sum.nonames .oraX svg{transform:rotate(180deg)}
 .sum th.dh{width:var(--dw,62px);min-width:0;overflow:hidden;padding:0;border-bottom:2px solid var(--line);text-align:center}
 .sum th.dh button{width:100%;padding:9px 0 7px;border:0;background:none;color:var(--muted);font-weight:700;font-size:max(9.5px,calc(12px*var(--sf,1)));cursor:pointer;letter-spacing:.03em}
@@ -5325,8 +5325,15 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var h='<table><thead><tr><th class="lab" scope="col"><div class="oraH sumH"><button class="oraX" type="button" id="sum-x" aria-expanded="'+(!hideNames)+'" aria-label="'+(hideNames?'Mostra la colonna dei nomi':'Nascondi la colonna dei nomi')+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div></th>'+WD().map(function(i){var n=DAYS[i];
       return '<th class="dh'+(i===day?' on':'')+'" scope="col"><button type="button" data-day="'+i+'">'+n.toUpperCase()+'<small>'+dayText(i)+'</small></button></th>';
     }).join('')+'</tr></thead><tbody>';
+    /* a colonna chiusa: iniziale del nome; se due nomi iniziano uguale si aggiungono le lettere successive finché sono distinguibili */
+    var pre={};
     S.people.forEach(function(p){
-      h+='<tr class="'+(hl===p.id?'hl':'')+'"><th class="lab" scope="row" title="'+esc(p.name)+'">'+esc(p.name)+'</th>';
+      var nm=p.name.trim().toLowerCase(),k=1;
+      while(k<nm.length&&S.people.some(function(q){return q!==p&&q.name.trim().toLowerCase().slice(0,k)===nm.slice(0,k)}))k++;
+      pre[p.id]=p.name.trim().slice(0,k);
+    });
+    S.people.forEach(function(p){
+      h+='<tr class="'+(hl===p.id?'hl':'')+'"><th class="lab" scope="row" title="'+esc(p.name)+'">'+esc(hideNames?pre[p.id]:p.name)+'</th>';
       WD().forEach(function(i){CD=i;
         var c=S.cells[p.id+'|'+i],s=c&&S.shifts.find(function(x){return x.id===c.s});
         var inner='',cls='sc',st='';
@@ -5348,11 +5355,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     w.style.setProperty('--dw','62px');w.style.setProperty('--sf','1');
     tb.style.tableLayout='auto';tb.style.width='auto';tb.style.minWidth='0';
     lab.style.width='1px';
-    if(hideNames)labW=40;else labW=Math.min(lab.offsetWidth+1,Math.round(cw*0.4));
+    Array.prototype.forEach.call(w.querySelectorAll('tbody th.lab'),function(t){t.style.fontSize=''});
+    /* colonna nomi: non oltre ~20% della larghezza; i nomi troppo lunghi riducono il carattere invece di allargarla */
+    if(hideNames)labW=40;else labW=Math.min(lab.offsetWidth+1,Math.round(cw*0.2));
     tb.style.tableLayout='';tb.style.minWidth='';lab.style.width=labW+'px';
     var dw=Math.max(28,Math.min(62,Math.floor((cw-labW-4)/n)));
     w.style.setProperty('--dw',dw+'px');w.style.setProperty('--sf',String(Math.round(dw/62*100)/100));
     tb.style.width=(labW+dw*n)+'px';
+    Array.prototype.forEach.call(w.querySelectorAll('tbody th.lab'),function(t){
+      var fs=parseFloat(getComputedStyle(t).fontSize)||12;
+      for(var k=0;k<20&&fs>8&&t.scrollWidth>t.clientWidth+1;k++){fs-=0.5;t.style.fontSize=fs+'px'}
+    });
     var tl=$('#tbl');if(tl&&tl.style.getPropertyValue('--pf'))w.style.setProperty('--pf',tl.style.getPropertyValue('--pf'));
     /* testo piu' lungo della casella (turno principale + associabile): riduco il carattere finche' entra tutto */
     Array.prototype.forEach.call(w.querySelectorAll('button.sc'),function(b){
