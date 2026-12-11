@@ -429,7 +429,17 @@
   .hd-rows .e { grid-column: 1 / -1; color: var(--muted); }
   #sc-box .hd-t h2, #sc-box .hd-rows .n { font-weight: 400; }
   #sc-box, #sc-box:hover, #sc-box:active, #sc-box .sc-hn, #sc-box .sc-hn:active { transform: none !important; transition: none !important; }
-  #sc-box .hd-rows { min-height: 21px; }
+  #sc-box .hd-rows { min-height: 21px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; font-size: 14.5px; }
+  #sc-box .hd-rows .n { color: var(--muted); }
+  #sc-box .hd-rows .w { text-align: left; justify-self: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #fff; line-height: 1.35; }
+  #sc-box .hd-d { font-size: 13px; }
+  #h-scb { font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 13px; }
+  #sc-box { position: relative; gap: 0; padding: 8px 12px 10px; }
+  #sc-box .hd-top { min-height: 0; }
+  #sc-box .hd-nav { position: absolute; top: 8px; right: 10px; }
+  #sc-box .hd-nav .sc-hn { width: 28px; height: 28px; }
+  #sc-box .hd-rows { min-height: 0; gap: 0; }
+  #sc-box .hd-rows .n, #sc-box .hd-d { line-height: 1.3; }
   .app.hd:hover { border-color: var(--line); }
   .app.hd.collapsed .hd-rows, .app.hd.collapsed .hd-nav { display: none; }
   .app.hd.collapsed { gap: 0; }
@@ -563,9 +573,15 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </span>
     </div>
-    <div class="app wide hd" id="sc-box" aria-live="polite">
+  </nav>
+
+  <section class="section" aria-labelledby="h-scb" style="margin-top:-8px;gap:8px">
+    <div class="sec-h">
+      <h2 id="h-scb">Prossime Scadenze</h2>
+    </div>
+    <div class="app wide hd" id="sc-box" aria-live="polite" aria-labelledby="h-scb">
       <div class="hd-top">
-        <div class="hd-t"><h2>In scadenza</h2><span class="hd-d" id="scb-d"></span></div>
+        <div class="hd-t"><span class="hd-d" id="scb-d"></span></div>
         <div class="hd-nav">
           <button type="button" class="sc-hn" id="scb-p" aria-label="Scadenza precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" class="sc-hn" id="scb-n" aria-label="Scadenza successiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -573,7 +589,7 @@
       </div>
       <div class="hd-rows" id="scb-rows"></div>
     </div>
-  </nav>
+  </section>
 
 
   <section class="section" aria-labelledby="h-links">
@@ -4671,6 +4687,34 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return true;
     }
     window.__applyTurni=applyTurni;
+    window.__turniCodec=(function(){
+      function b64u(u){var s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+      function unb(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),u=new Uint8Array(s.length),i;for(i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+      function pipe(u,S2){return new Response(new Blob([u]).stream().pipeThrough(S2)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+      return {
+        enc:function(json){
+          var u=new TextEncoder().encode(json);
+          if(typeof CompressionStream==='undefined')return Promise.resolve('p'+b64u(u));
+          return pipe(u,new CompressionStream('deflate')).then(function(z){return 'z'+b64u(z)},function(){return 'p'+b64u(u)});
+        },
+        dec:function(code){
+          var k=code.charAt(0),u;try{u=unb(code.slice(1))}catch(e){return Promise.reject(e)}
+          if(k==='p')return Promise.resolve(new TextDecoder().decode(u));
+          if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('nodec'));
+          return pipe(u,new DecompressionStream('deflate')).then(function(r){return new TextDecoder().decode(r)});
+        }
+      };
+    })();
+    window.__turniFromLink=function(code){
+      return window.__turniCodec.dec(code).then(function(tx){var d=JSON.parse(tx);return applyTurni(d)?d:null});
+    };
+    setTimeout(function(){
+      try{
+        var m=/[?&]t=([A-Za-z0-9_-]+)/.exec(location.search);if(!m)return;
+        try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+        window.__turniFromLink(m[1]).then(function(d){toast(d?'Turni aggiornati: settimana dal '+d.weekStart:'Link non valido')},function(){toast('Link non valido')});
+      }catch(e){}
+    },900);
     /* tutti i turni secondari presenti nei Turni devono esistere anche nel registro presenze (una volta sola; i nuovi seguono la domanda) */
     (function trk(n){
       try{
@@ -6178,7 +6222,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(MAN)mid='<a class="btn" href="'+ARTIFACT_URL+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’artifact</a>';
       else{var pu='';try{pu=localStorage.getItem('pwa-url')||''}catch(e){}
         mid=pu?'<a class="btn" href="'+esc(pu.split('#')[0])+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’app</a>':'<button class="btn" type="button" data-act="imp-gopwa" style="'+st+'">Vai all’app</button>'}
-      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div>'})();
+      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div><button class="btn" type="button" data-act="imp-wa" style="width:100%;margin-top:8px">Condividi su WhatsApp</button><p class="hint">Invia i turni come messaggio con un link: aprendolo, l’app PWA aggiorna i turni. Su iPhone il link si apre in Safari: se non si aggiorna l’app installata, copia il link e usa “Incolla turni”.</p>'})();
     h+='<p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
     if(imp.tmode==='url')h+='<p class="hint">Scrivi l’indirizzo della tua app (lo trovi nella barra di Safari quando la apri). Lo ricordo per le prossime volte.</p><input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
     if(imp.tmode==='copy')h+='<p class="hint">Non sono riuscito a copiare in automatico: tieni premuto sul testo, scegli “Seleziona tutto” e poi “Copia”.</p><textarea id="tcopyout" rows="5" readonly style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+esc(imp.ttext||'')+'</textarea>';
@@ -6229,9 +6273,35 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     function fb(){imp.tmode='copy';imp.ttext=tx;renderSheet();setTimeout(function(){var a=$('#tcopyout');if(a){a.focus();a.select()}},50)}
     try{navigator.clipboard.writeText(tx).then(function(){imp.tmode='';toast('Turni copiati: incollali nell’altra app con “Incolla turni”')},fb)}catch(e){fb()}
   }
+
+  function waText(){
+    var t='*Turni settimana '+weekRange()+'*\n';
+    S.people.forEach(function(p){
+      var any=WD().some(function(d){return S.cells[p.id+'|'+d]});
+      if(!any)return;
+      t+='\n*'+p.name+'*\n'+remLines(p).join('\n')+'\n';
+    });
+    return t;
+  }
+  function waShare(){
+    var base='';
+    try{base=MAN?location.origin+location.pathname:(localStorage.getItem('pwa-url')||'')}catch(e){}
+    base=base.split('#')[0].split('?')[0];
+    var tx=window.__turniText();
+    window.__turniCodec.enc(tx).then(function(code){
+      var msg=waText();
+      if(base)msg+='\nApri il link per aggiornare i turni nell’app:\n'+base+'?t='+code;
+      else toast('Messaggio senza link: apri una volta l’app PWA per abilitarlo');
+      function wa(){try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener')}catch(e){toast('Non riesco ad aprire WhatsApp')}}
+      if(navigator.share){navigator.share({text:msg}).catch(function(e){if(!e||e.name!=='AbortError')wa()})}
+      else wa();
+    });
+  }
   function turniPasteApply(){
     var ta=$('#tpastein'),t=ta?ta.value:'',a=t.indexOf('{'),z=t.lastIndexOf('}'),d=null;
     if(a>=0&&z>a){try{d=JSON.parse(t.slice(a,z+1))}catch(e){}}
+    var lk=!d&&/[?&]t=([A-Za-z0-9_-]+)/.exec(t);
+    if(lk){window.__turniFromLink(lk[1]).then(function(r){if(r){imp.tmode='';toast('Turni importati: settimana dal '+r.weekStart);closeSheet()}else toast('Link non valido')},function(){toast('Link non valido')});return}
     if(window.__applyTurni&&window.__applyTurni(d)){imp.tmode='';toast('Turni importati: settimana dal '+d.weekStart);closeSheet()}
     else toast('Testo non valido: incolla i turni copiati con “Copia turni”');
   }
@@ -6926,6 +6996,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-copy':copyPrompt();break;
       case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
       case 'imp-tcopy':turniCopy();break;
+      case 'imp-wa':waShare();break;
       case 'imp-gopwa':imp.tmode='url';renderSheet();break;
       case 'imp-pwasave':(function(){var i=$('#pwaurl'),u=i?i.value.trim():'';if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{localStorage.setItem('pwa-url',u)}catch(e){}imp.tmode='';renderSheet();try{window.open(u.split('#')[0]+'#turni-import','_blank','noopener')}catch(e){}})();break;
       case 'imp-tpaste':imp.tmode='paste';renderSheet();break;
