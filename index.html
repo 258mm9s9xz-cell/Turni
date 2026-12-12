@@ -353,9 +353,10 @@
   .sc-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding: 2px 0; }
   .sc-d { position: relative; height: 44px; border-radius: 12px; border: 1.5px solid transparent; background: transparent; padding: 0; font-weight: 600; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
   .sc-d.out { color: #5F7390; }
-  .sc-d.hol span { color: #e5484d; }
+  .sc-d span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid transparent; box-sizing: border-box; }
+  .sc-d.hol span { color: #e5484d; border-color: #e5484d; }
   .sc-d.hol.out span { opacity: .6; }
-  .sc-d.hol.sel span { color: #ffd6d8; }
+  .sc-d.hol.sel span { color: #ffd6d8; border-color: #ffd6d8; }
   .sc-d.today { border-color: var(--chip-line); }
   .sc-d.sel { background: var(--c); color: var(--accent-fg); border-color: var(--c); }
   .sc-d i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
@@ -437,9 +438,12 @@
   #sc-box .hd-rows .w { text-align: left; justify-self: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #fff; line-height: 1.35; }
   #sc-box .hd-d { font-size: 13px; }
   #h-scb { font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 13px; }
-  #sc-box { position: relative; gap: 0; padding: 8px 12px 10px; }
+  #sc-box { position: relative; gap: 0; padding: 8px 40px 10px; }
   #sc-box .hd-top { min-height: 0; }
-  #sc-box .hd-nav { position: absolute; top: 8px; right: 10px; }
+  #sc-box .hd-nav { position: static; }
+  #sc-box .sc-hn, #sc-box .sc-hn:hover, #sc-box .sc-hn:active { position: absolute; top: 50%; transform: translateY(-50%) !important; margin: 0; }
+  #sc-box #scb-p { left: 3px; }
+  #sc-box #scb-n { right: 3px; }
   #sc-box .hd-nav .sc-hn { width: 28px; height: 28px; }
   #sc-box .hd-rows { min-height: 0; gap: 0; }
   #sc-box .hd-rows .n, #sc-box .hd-d { line-height: 1.3; }
