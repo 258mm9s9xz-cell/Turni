@@ -491,6 +491,7 @@
 <script>
 /* blocco all'avvio: va eseguito subito, prima che si veda l'app */
 (function () {
+  window.__lsClearKeep = function () { var p = null; try { p = localStorage.getItem('wk-paydata'); } catch (e) {} window.__lsClear(); try { if (p !== null) localStorage.setItem('wk-paydata', p); } catch (e) {} };
   window.__lsClear = function () { var a = null, b = null; try { a = localStorage.getItem('sec-v1'); b = localStorage.getItem('sec-act'); localStorage.clear(); if (a) localStorage.setItem('sec-v1', a); if (b) localStorage.setItem('sec-act', b); } catch (e) {} };
   try {
     var S = JSON.parse(localStorage.getItem('sec-v1') || 'null');
@@ -7546,7 +7547,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var $ = function (i) { return document.getElementById(i); };
   var COL = 'wkbackup', WEEK = 7 * 864e5;
   var DOCS = { tracker: 'tracker/state', ferie: 'ferie/state', attivi: 'attivi/state' };
-  var COLS_MAIN = ['scadenze', 'paydata'], COLS_MEDIA = ['links', 'icons'];
+  var COLS_MAIN = ['scadenze'], COLS_MEDIA = ['links', 'icons'];
   function env() {
     if (!(window.claude && window.claude.use)) return Promise.resolve(null);
     return Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
@@ -7575,9 +7576,45 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return Promise.all(jobs).then(function () { return { main: main, media: media }; });
   }
   function clean(o) { return JSON.parse(JSON.stringify(o, function (k, v) { return v === undefined ? null : v; })); }
+
+  /* senza account (PWA): copie complete dei dati del dispositivo in IndexedDB */
+  var IDB = null;
+  function lsAll() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function idb() {
+    if (IDB) return IDB;
+    IDB = new Promise(function (res, rej) {
+      try {
+        var r = indexedDB.open('wk-backup', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('b', { keyPath: 'id' }); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+      } catch (e) { rej(e); }
+    });
+    return IDB;
+  }
+  function idbDo(mode, fn) { return idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('b', mode), s = t.objectStore('b'), q = fn(s); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { rej(t.error); }; t.onabort = function () { rej(t.error); }; }); }); }
+  function localList() { return idbDo('readonly', function (s) { return s.getAll(); }).then(function (a) { return (a || []).map(function (v) { return { id: v.id, at: v.at, kind: v.kind || 'auto' }; }).sort(function (x, y) { return y.at - x.at; }); }, function () { return []; }); }
+  function localMake(kind) {
+    var ls = lsAll(), t = null; try { t = JSON.parse(ls['turni-settimanali-v3'] || 'null'); } catch (e) {}
+    if (kind !== 'manual' && !(t && t.people && t.people.length)) return Promise.resolve(null);
+    var id = 'l' + Date.now();
+    return idbDo('readwrite', function (s) { return s.put({ id: id, at: Date.now(), kind: kind, ls: ls }); }).then(function () {
+      return localList().then(function (items) {
+        var keep = { auto: 8, safety: 5, manual: 20 }, cnt = {};
+        return Promise.all(items.filter(function (it) { cnt[it.kind] = (cnt[it.kind] || 0) + 1; return cnt[it.kind] > (keep[it.kind] || 20); }).map(function (it) { return idbDo('readwrite', function (s) { return s.delete(it.id); }); }));
+      });
+    }).then(function () { return id; });
+  }
+  function localRestore(id) {
+    return idbDo('readonly', function (s) { return s.get(id); }).then(function (v) {
+      if (!v || !v.ls) throw new Error('missing');
+      return localMake('safety').then(function () {
+        window.__lsClearKeep(); Object.keys(v.ls).forEach(function (k) { try { localStorage.setItem(k, v.ls[k]); } catch (e) {} });
+      });
+    });
+  }
   function make(kind) {
     return env().then(function (E) {
-      if (!E) return null;
+      if (!E) return localMake(kind);
       return snapshot(E).then(function (s) {
         if (kind !== 'manual' && !hasData(s.main.docs)) return null;
         var id = 'b' + Date.now(), at = Date.now();
@@ -7619,7 +7656,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function restore(id) {
     return env().then(function (E) {
-      if (!E) throw new Error('nodb');
+      if (!E) return localRestore(id);
       return Promise.all([getDoc(E.db.collection(COL).doc(id)), getDoc(E.db.collection(COL).doc(id + '~m'))]).then(function (r) {
         var b = r[0], m = r[1]; if (!b) throw new Error('missing');
         return make('safety').then(function () { return applyTo(E, b, m, false); });
@@ -7648,12 +7685,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
           }
           return Promise.all(jobs);
   }
-  window.__backup = { make: make, restore: restore, snap: function () { return env().then(function (E) { return E ? snapshot(E).then(function (x) { return clean(x); }) : null; }); }, applyFile: function (b, m, partial) { return env().then(function (E) { if (!E) throw new Error('nodb'); return make('safety').then(function () { return applyTo(E, b, m, partial); }); }); }, hasDb: function () { return env().then(function (E) { return !!E; }); }, list: function () { return env().then(function (E) { return E ? list(E) : []; }); } };
+  window.__backup = { make: make, restore: restore, snap: function () { return env().then(function (E) { return E ? snapshot(E).then(function (x) { return clean(x); }) : null; }); }, applyFile: function (b, m, partial) { return env().then(function (E) { if (!E) throw new Error('nodb'); return make('safety').then(function () { return applyTo(E, b, m, partial); }); }); }, hasDb: function () { return env().then(function (E) { return !!E; }); }, list: function () { return env().then(function (E) { return E ? list(E) : localList(); }); } };
 
   /* automatico: una volta a settimana, solo se nell'app ci sono dati */
   function auto() {
     env().then(function (E) {
-      if (!E) return;
+      if (!E) { localList().then(function (items) { var last = items.filter(function (x) { return x.kind === 'auto'; })[0]; if (last && Date.now() - last.at < WEEK) return; localMake('auto').catch(function () {}); }); return; }
       list(E).then(function (items) {
         var last = items.filter(function (x) { return x.kind === 'auto'; })[0];
         if (last && Date.now() - last.at < WEEK) return;
@@ -7689,9 +7726,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   $('mn-bkb').addEventListener('click', show);
   $('mn-bkm').addEventListener('click', function () {
-    var b = this, t = 'Crea backup'; b.disabled = true; b.textContent = 'Creo il backup…';
-    window.__backup.make('manual').then(function (id) { b.textContent = id ? 'Backup creato ✓' : 'Backup non riuscito'; }, function () { b.textContent = 'Backup non riuscito'; })
-      .then(function () { setTimeout(function () { b.disabled = false; b.textContent = t; }, 2000); });
+    /* copia interna (elenco di Ripristina da backup) e, subito, file completo da salvare o portare su un altro dispositivo */
+    window.__backup.make('manual').catch(function () {});
+    var x = $('mn-bkx'); if (x) x.click();
   });
   $('bk-back').addEventListener('click', function () { window.__mnPanel('main'); });
   $('bkc-no').addEventListener('click', show);
@@ -7703,7 +7740,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!chosen) return;
     window.__mnPanel('busy'); document.querySelector('#mn-busy h2').textContent = 'Ripristino in corso…';
     window.__backup.restore(chosen.id).then(function () {
-      try { window.__lsClear(); } catch (e) {}
+      try { window.__lsClearKeep(); } catch (e) {}
       location.hash = ''; location.reload();
     }, function () { document.querySelector('#mn-busy h2').textContent = 'Ripristino non riuscito'; setTimeout(function () { window.__mnPanel('main'); }, 1800); });
   });
@@ -7714,7 +7751,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var APP = 'turni-hub-backup', pending = null, lastData = null;
-  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   /* senza account (PWA): i dati dell'archivio presenti nel file diventano dati salvati sul dispositivo */
   function dbToLs(d, out) {
     var m = d.db && d.db.main, md = d.db && d.db.media; if (!m) return;
@@ -7725,7 +7762,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (docs.ferie) out['ferie-state-v1'] = JSON.stringify(docs.ferie);
     if (docs.attivi && Array.isArray(docs.attivi.names)) out['attivi-v1'] = JSON.stringify(docs.attivi.names);
     if (cols.scadenze) out['scadenze-v1'] = JSON.stringify(vals(cols.scadenze));
-    if (cols.paydata && cols.paydata.all && cols.paydata.all.map) out['wk-paydata'] = cols.paydata.all.map;
     if (md) {
       if (md.cols && md.cols.links) out['hub-links'] = JSON.stringify(vals(md.cols.links));
       if (md.cols && md.cols.icons) out['hub-icons'] = JSON.stringify(md.cols.icons);
@@ -7742,7 +7778,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (P && P.profiles) { var nd = 0; P.profiles.forEach(function (p) { nd += Object.keys(p.days || {}).length; }); L.push('Registro presenze: ' + nd + ' giorni compilati su ' + P.profiles.length + ' profili'); } else L.push('Registro presenze: nessun dato');
     var fe = db && db.docs && db.docs.ferie; if (fe) L.push('Ferie e permessi: saldi inclusi'); else if (d.db) L.push('Ferie e permessi: nessun saldo salvato');
     var sc = db && db.cols && db.cols.scadenze ? Object.keys(db.cols.scadenze).length : (jp(ls['scadenze-v1']) || []).length; L.push('Scadenze (Da fare): ' + sc);
-    var lk = db && db.media ? 0 : 0; L.push('Dati busta paga: ' + ((jp(ls['wk-paydata']) && Object.keys(jp(ls['wk-paydata'])).length) || (db && db.cols && db.cols.paydata && Object.keys(db.cols.paydata).length) ? 'inclusi' : 'nessuno'));
     L.push('Contenuto del dispositivo: ' + Object.keys(ls).length + ' voci' + (d.db ? ' + dati dell’account' : ''));
     return L;
   }
@@ -7821,7 +7856,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       try { if (pj) b.docs.tracker = JSON.parse(pj); } catch (e) {}
       return window.__backup.applyFile(b, null, true);
     }).then(function () {
-      try { window.__lsClear(); Object.keys(lsOut).forEach(function (k) { localStorage.setItem(k, lsOut[k]); }); } catch (e) {}
+      try { delete lsOut['wk-paydata']; window.__lsClearKeep(); Object.keys(lsOut).forEach(function (k) { localStorage.setItem(k, lsOut[k]); }); } catch (e) {}
       location.hash = ''; location.reload();
     }, function () { document.querySelector('#mn-busy h2').textContent = 'Importazione non riuscita'; setTimeout(function () { window.__mnPanel('main'); }, 1800); });
   });
