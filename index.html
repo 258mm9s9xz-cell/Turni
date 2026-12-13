@@ -4724,34 +4724,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return true;
     }
     window.__applyTurni=applyTurni;
-    window.__turniCodec=(function(){
-      function b64u(u){var s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-      function unb(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),u=new Uint8Array(s.length),i;for(i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
-      function pipe(u,S2){return new Response(new Blob([u]).stream().pipeThrough(S2)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
-      return {
-        enc:function(json){
-          var u=new TextEncoder().encode(json);
-          if(typeof CompressionStream==='undefined')return Promise.resolve('p'+b64u(u));
-          return pipe(u,new CompressionStream('deflate')).then(function(z){return 'z'+b64u(z)},function(){return 'p'+b64u(u)});
-        },
-        dec:function(code){
-          var k=code.charAt(0),u;try{u=unb(code.slice(1))}catch(e){return Promise.reject(e)}
-          if(k==='p')return Promise.resolve(new TextDecoder().decode(u));
-          if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('nodec'));
-          return pipe(u,new DecompressionStream('deflate')).then(function(r){return new TextDecoder().decode(r)});
-        }
-      };
-    })();
-    window.__turniFromLink=function(code){
-      return window.__turniCodec.dec(code).then(function(tx){var d=JSON.parse(tx);return applyTurni(d)?d:null});
-    };
-    setTimeout(function(){
-      try{
-        var m=/[?&]t=([A-Za-z0-9_-]+)/.exec(location.search);if(!m)return;
-        try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
-        window.__turniFromLink(m[1]).then(function(d){toast(d?'Turni aggiornati: settimana dal '+d.weekStart:'Link non valido')},function(){toast('Link non valido')});
-      }catch(e){}
-    },900);
     /* tutti i turni secondari presenti nei Turni devono esistere anche nel registro presenze (una volta sola; i nuovi seguono la domanda) */
     (function trk(n){
       try{
@@ -6284,11 +6256,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(MAN)mid='<a class="btn" href="'+ARTIFACT_URL+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’artifact</a>';
       else{var pu='';try{pu=localStorage.getItem('pwa-url')||''}catch(e){}
         mid=pu?'<a class="btn" href="'+esc(pu.split('#')[0])+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’app</a>':'<button class="btn" type="button" data-act="imp-gopwa" style="'+st+'">Vai all’app</button>'}
-      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div><button class="btn" type="button" data-act="imp-wa" style="width:100%;margin-top:8px">Condividi su WhatsApp</button><p class="hint">Invia i turni come messaggio con un link: aprendolo, l’app PWA aggiorna i turni. Su iPhone il link si apre in Safari: se non si aggiorna l’app installata, copia il link e usa “Incolla turni”.</p>'})();
+      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div>'})();
     h+='<p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
     if(imp.tmode==='url')h+='<p class="hint">Scrivi l’indirizzo della tua app (lo trovi nella barra di Safari quando la apri). Lo ricordo per le prossime volte.</p><input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
     if(imp.tmode==='copy')h+='<p class="hint">Non sono riuscito a copiare in automatico: tieni premuto sul testo, scegli “Seleziona tutto” e poi “Copia”.</p><textarea id="tcopyout" rows="5" readonly style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+esc(imp.ttext||'')+'</textarea>';
-    if(imp.tmode==='wa')h+='<p class="hint">Il messaggio contiene i turni della settimana e il link per aggiornare l’app. Vuoi allegare anche i promemoria per il calendario? Scegli per chi (puoi non sceglierne nessuno).</p>'+S.people.map(function(x){return '<label class="chk" style="margin-top:6px"><input class="wack" type="checkbox" value="'+x.id+'"'+((imp.wasel||[]).indexOf(x.id)>=0?' checked':'')+'>'+esc(x.name)+'</label>'}).join('')+'<button class="btn pri" type="button" data-act="imp-wasend" style="width:100%;margin-top:12px">Invia su WhatsApp</button>';
     if(imp.tmode==='paste')h+='<textarea id="tpastein" rows="5" placeholder="Incolla qui i turni copiati" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-tapply" style="width:100%">Importa i turni incollati</button>';
     return h;
   }
@@ -6337,60 +6308,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     try{navigator.clipboard.writeText(tx).then(function(){imp.tmode='';toast('Turni copiati: incollali nell’altra app con “Incolla turni”')},fb)}catch(e){fb()}
   }
 
-  function waText(){
-    var t='*Turni settimana '+weekRange()+'*\n';
-    S.people.forEach(function(p){
-      var any=WD().some(function(d){return S.cells[p.id+'|'+d]});
-      if(!any)return;
-      t+='\n*'+p.name+'*\n'+remLines(p).join('\n')+'\n';
-    });
-    return t;
-  }
-  function waShare(){imp.tmode='wa';if(!imp.wasel)imp.wasel=[];renderSheet()}
-  function waIcs(ids){
-    var keep=S.remSel,keepP=S.remPerson,L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Turni//IT','CALSCALE:GREGORIAN'],n=0,st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-    function esc2(x){return String(x).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
-    try{
-      S.people.forEach(function(p){
-        if(ids.indexOf(p.id)<0)return;
-        S.remSel=[p.id];
-        remEvents(p).forEach(function(e){
-          if(/orario normale$/i.test(e.title))return;
-          var d=e.iso.replace(/-/g,''),u=p.id+'-'+d+'@turni';
-          L.push('BEGIN:VEVENT','UID:'+u,'DTSTAMP:'+st,'SUMMARY:'+esc2(e.title));
-          if(e.start){var t=e.start.replace(':','')+'00';L.push('DTSTART:'+d+'T'+t,'DTEND:'+d+'T'+t)}
-          else{var dt=new Date(e.iso+'T12:00:00');dt.setDate(dt.getDate()+1);L.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate()))}
-          L.push('END:VEVENT');n++;
-        });
-      });
-    }finally{S.remSel=keep;S.remPerson=keepP}
-    L.push('END:VCALENDAR');
-    return n?L.join('\r\n'):'';
-  }
-  function waSend(){
-    var ids=(imp.wasel||[]).slice(),base='';
-    try{base=MAN?location.origin+location.pathname:(localStorage.getItem('pwa-url')||'')}catch(e){}
-    base=base.split('#')[0].split('?')[0];
-    window.__turniCodec.enc(window.__turniText()).then(function(code){
-      var msg=waText();
-      if(base)msg+='\nApri il link per aggiornare i turni nell’app:\n'+base+'?t='+code;
-      else toast('Messaggio senza link: apri una volta l’app PWA per abilitarlo');
-      var ics=ids.length?waIcs(ids):'',file=null;
-      if(ics){try{file=new File([ics],'promemoria-turni.ics',{type:'text/calendar'})}catch(e){}}
-      function wa(){try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener')}catch(e){toast('Non riesco ad aprire WhatsApp')}}
-      if(!navigator.share){wa();if(ics)toast('Promemoria non allegabili da qui');return}
-      var d={text:msg};
-      if(file&&navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];
-      else if(ics)toast('Allegato calendario non supportato su questo dispositivo');
-      imp.tmode='';
-      navigator.share(d).then(function(){closeSheet()},function(e){if(!e||e.name!=='AbortError')wa()});
-    });
-  }
   function turniPasteApply(){
     var ta=$('#tpastein'),t=ta?ta.value:'',a=t.indexOf('{'),z=t.lastIndexOf('}'),d=null;
     if(a>=0&&z>a){try{d=JSON.parse(t.slice(a,z+1))}catch(e){}}
-    var lk=!d&&/[?&]t=([A-Za-z0-9_-]+)/.exec(t);
-    if(lk){window.__turniFromLink(lk[1]).then(function(r){if(r){imp.tmode='';toast('Turni importati: settimana dal '+r.weekStart);closeSheet()}else toast('Link non valido')},function(){toast('Link non valido')});return}
     if(window.__applyTurni&&window.__applyTurni(d)){imp.tmode='';toast('Turni importati: settimana dal '+d.weekStart);closeSheet()}
     else toast('Testo non valido: incolla i turni copiati con “Copia turni”');
   }
@@ -7030,10 +6950,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return;
     }
     if(t.id==='impwk'){imp.target=t.value;return}
-    if(t.classList&&t.classList.contains('wack')){
-      var w=(imp.wasel||[]).filter(function(i){return i!==t.value});
-      if(t.checked)w.push(t.value);
-      imp.wasel=w;return}
     if(t.classList&&t.classList.contains('remck')){
       var ids=remSelIds().filter(function(i){return i!==t.value});
       if(t.checked)ids.push(t.value);
@@ -7119,8 +7035,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-copy':copyPrompt();break;
       case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
       case 'imp-tcopy':turniCopy();break;
-      case 'imp-wa':waShare();break;
-      case 'imp-wasend':waSend();break;
       case 'imp-gopwa':imp.tmode='url';renderSheet();break;
       case 'imp-pwasave':(function(){var i=$('#pwaurl'),u=i?i.value.trim():'';if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{localStorage.setItem('pwa-url',u)}catch(e){}imp.tmode='';renderSheet();try{window.open(u.split('#')[0]+'#turni-import','_blank','noopener')}catch(e){}})();break;
       case 'imp-tpaste':imp.tmode='paste';renderSheet();break;
