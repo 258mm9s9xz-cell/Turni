@@ -491,7 +491,7 @@
 <script>
 /* blocco all'avvio: va eseguito subito, prima che si veda l'app */
 (function () {
-  window.__lsClearKeep = function () { var p = null, q = null; try { p = localStorage.getItem('wk-paydata'); q = localStorage.getItem('dbx-v1'); } catch (e) {} window.__lsClear(); try { if (p !== null) localStorage.setItem('wk-paydata', p); if (q !== null) localStorage.setItem('dbx-v1', q); } catch (e) {} };
+  window.__lsClearKeep = function () { var p = null; try { p = localStorage.getItem('wk-paydata'); } catch (e) {} window.__lsClear(); try { if (p !== null) localStorage.setItem('wk-paydata', p); } catch (e) {} };
   window.__lsClear = function () { var a = null, b = null; try { a = localStorage.getItem('sec-v1'); b = localStorage.getItem('sec-act'); localStorage.clear(); if (a) localStorage.setItem('sec-v1', a); if (b) localStorage.setItem('sec-act', b); } catch (e) {} };
   try {
     var S = JSON.parse(localStorage.getItem('sec-v1') || 'null');
@@ -4724,6 +4724,34 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return true;
     }
     window.__applyTurni=applyTurni;
+    window.__turniCodec=(function(){
+      function b64u(u){var s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+      function unb(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),u=new Uint8Array(s.length),i;for(i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+      function pipe(u,S2){return new Response(new Blob([u]).stream().pipeThrough(S2)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+      return {
+        enc:function(json){
+          var u=new TextEncoder().encode(json);
+          if(typeof CompressionStream==='undefined')return Promise.resolve('p'+b64u(u));
+          return pipe(u,new CompressionStream('deflate')).then(function(z){return 'z'+b64u(z)},function(){return 'p'+b64u(u)});
+        },
+        dec:function(code){
+          var k=code.charAt(0),u;try{u=unb(code.slice(1))}catch(e){return Promise.reject(e)}
+          if(k==='p')return Promise.resolve(new TextDecoder().decode(u));
+          if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('nodec'));
+          return pipe(u,new DecompressionStream('deflate')).then(function(r){return new TextDecoder().decode(r)});
+        }
+      };
+    })();
+    window.__turniFromLink=function(code){
+      return window.__turniCodec.dec(code).then(function(tx){var d=JSON.parse(tx);return applyTurni(d)?d:null});
+    };
+    setTimeout(function(){
+      try{
+        var m=/[?&]t=([A-Za-z0-9_-]+)/.exec(location.search);if(!m)return;
+        try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+        window.__turniFromLink(m[1]).then(function(d){toast(d?'Turni aggiornati: settimana dal '+d.weekStart:'Link non valido')},function(){toast('Link non valido')});
+      }catch(e){}
+    },900);
     /* tutti i turni secondari presenti nei Turni devono esistere anche nel registro presenze (una volta sola; i nuovi seguono la domanda) */
     (function trk(n){
       try{
@@ -6256,22 +6284,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(MAN)mid='<a class="btn" href="'+ARTIFACT_URL+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’artifact</a>';
       else{var pu='';try{pu=localStorage.getItem('pwa-url')||''}catch(e){}
         mid=pu?'<a class="btn" href="'+esc(pu.split('#')[0])+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’app</a>':'<button class="btn" type="button" data-act="imp-gopwa" style="'+st+'">Vai all’app</button>'}
-      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div>'})();
+      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div><button class="btn" type="button" data-act="imp-wa" style="width:100%;margin-top:8px">Condividi su WhatsApp</button><p class="hint">Invia i turni come messaggio con un link: aprendolo, l’app PWA aggiorna i turni. Su iPhone il link si apre in Safari: se non si aggiorna l’app installata, copia il link e usa “Incolla turni”.</p>'})();
     h+='<p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
-    (function(){
-      var c=dbxGet();
-      h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b>Dropbox</b>';
-      if(c&&c.rt){
-        h+='<p class="hint">Collegato'+(imp.dbxmsg?' · '+esc(imp.dbxmsg):'')+'. “Invia” salva i turni della settimana in Dropbox, “Ricevi” li legge sull’altro dispositivo.</p><div style="display:flex;gap:6px"><button class="btn pri" type="button" data-act="imp-dbxup" style="flex:1;min-width:0;font-size:14px">Invia a Dropbox</button><button class="btn" type="button" data-act="imp-dbxdown" style="flex:1;min-width:0;font-size:14px">Ricevi da Dropbox</button></div><button class="btn" type="button" data-act="imp-dbxoff" style="width:100%;margin-top:6px;font-size:13px;opacity:.7">Scollega Dropbox</button>';
-      }else if(imp.tmode==='dbx'){
-        h+='<p class="hint">1) Scrivi la chiave dell’app Dropbox e tocca “Apri Dropbox”: autorizza, poi copia il codice che ti mostra.<br>2) Torna qui, incolla il codice e tocca “Conferma”.</p><input id="dbxkey" type="text" autocapitalize="off" autocorrect="off" placeholder="Chiave app Dropbox" value="'+esc((c&&c.key)||'')+'" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
-          '<button class="btn" type="button" data-act="imp-dbxopen" style="width:100%;margin-bottom:8px">Apri Dropbox</button><input id="dbxcode" type="text" autocapitalize="off" autocorrect="off" placeholder="Incolla qui il codice" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
-          '<button class="btn pri" type="button" data-act="imp-dbxcode" style="width:100%">Conferma</button>';
-      }else h+='<p class="hint">Sincronizza i turni tra i tuoi dispositivi tramite il tuo Dropbox.</p><button class="btn" type="button" data-act="imp-dbx" style="width:100%">Collega Dropbox</button>';
-      h+='</div>';
-    })();
     if(imp.tmode==='url')h+='<p class="hint">Scrivi l’indirizzo della tua app (lo trovi nella barra di Safari quando la apri). Lo ricordo per le prossime volte.</p><input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
     if(imp.tmode==='copy')h+='<p class="hint">Non sono riuscito a copiare in automatico: tieni premuto sul testo, scegli “Seleziona tutto” e poi “Copia”.</p><textarea id="tcopyout" rows="5" readonly style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+esc(imp.ttext||'')+'</textarea>';
+    if(imp.tmode==='wa')h+='<p class="hint">Il messaggio contiene i turni della settimana e il link per aggiornare l’app. Vuoi allegare anche i promemoria per il calendario? Scegli per chi (puoi non sceglierne nessuno).</p>'+S.people.map(function(x){return '<label class="chk" style="margin-top:6px"><input class="wack" type="checkbox" value="'+x.id+'"'+((imp.wasel||[]).indexOf(x.id)>=0?' checked':'')+'>'+esc(x.name)+'</label>'}).join('')+'<button class="btn pri" type="button" data-act="imp-wasend" style="width:100%;margin-top:12px">Invia su WhatsApp</button>';
     if(imp.tmode==='paste')h+='<textarea id="tpastein" rows="5" placeholder="Incolla qui i turni copiati" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-tapply" style="width:100%">Importa i turni incollati</button>';
     return h;
   }
@@ -6314,85 +6331,66 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }catch(e){toast('Istruzioni copiate: apri Claude e allega la foto')}
   }
   var ARTIFACT_URL='https://claude.ai/artifact/Nyf2DS9RJPazT9hWN3raFa';
-  /* ---- Dropbox: sincronizzazione dei turni (cartella riservata all'app) ---- */
-  function dbxGet(){try{return JSON.parse(localStorage.getItem('dbx-v1')||'null')}catch(e){return null}}
-  function dbxSet(o){try{localStorage.setItem('dbx-v1',JSON.stringify(o))}catch(e){}}
-  function b64u(buf){var u=new Uint8Array(buf),s='',i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-  function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return b64u(a)}
-  function dbxPrep(){
-    if(imp.dbxpre)return;
-    var ver=rnd(48);
-    try{crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)).then(function(h){imp.dbxpre={ver:ver,chal:b64u(h)}},function(){})}catch(e){}
-  }
-  function dbxOpen(){
-    var k=($('#dbxkey')||{}).value;k=(k||'').trim();
-    if(!k){toast('Scrivi prima la chiave dell’app Dropbox');return}
-    var pre=imp.dbxpre;
-    if(!pre){dbxPrep();toast('Riprova tra un attimo');return}
-    dbxSet({key:k,ver:pre.ver});
-    var u='https://www.dropbox.com/oauth2/authorize?client_id='+encodeURIComponent(k)+'&response_type=code&token_access_type=offline&code_challenge_method=S256&code_challenge='+pre.chal;
-    var w=null;try{w=window.open(u,'_blank')}catch(e){}
-    if(!w){try{window.location.href=u}catch(e){}}
-  }
-  function dbxToken(body){
-    var U='https://api.dropboxapi.com/oauth2/token';
-    function rd(r){return r.json().then(function(j){if(!r.ok||j.error)throw new Error(j.error_description||j.error||('errore '+r.status));return j})}
-    /* come l'SDK ufficiale: parametri nell'indirizzo; se la rete rifiuta, secondo tentativo con i parametri nel corpo */
-    return fetch(U+'?'+body,{method:'POST'}).then(rd,function(e){
-      if(!e||e.name!=='TypeError')throw e;
-      return fetch(U,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body}).then(rd);
-    });
-  }
-  function dbxCode(){
-    var code=(($('#dbxcode')||{}).value||'').trim(),c=dbxGet();
-    if(!c||!c.ver||!code){toast('Incolla il codice mostrato da Dropbox');return}
-    code=code.replace(/\s+/g,'');
-    dbxToken('grant_type=authorization_code&code='+encodeURIComponent(code)+'&code_verifier='+encodeURIComponent(c.ver)+'&client_id='+encodeURIComponent(c.key)).then(function(j){
-      if(!j.refresh_token)throw new Error('risposta senza autorizzazione permanente');
-      dbxSet({key:c.key,rt:j.refresh_token,at:j.access_token,exp:Date.now()+(j.expires_in||14400)*1000-60000});
-      imp.tmode='';imp.dbxmsg='';toast('Dropbox collegato');renderSheet();
-    }).catch(function(e){
-      var net=e&&e.name==='TypeError';
-      toast(net?'Dropbox non ha accettato la richiesta ('+(e.message||'rete')+'). Il codice vale una sola volta e per pochi minuti: tocca “Apri Dropbox” e incolla subito il nuovo codice':'Collegamento non riuscito: '+(e&&e.message||'errore'),9000);
-    });
-  }
-  function dbxAccess(){
-    var c=dbxGet();
-    if(!c||!c.rt)return Promise.reject(new Error('Dropbox non collegato'));
-    if(c.at&&c.exp>Date.now())return Promise.resolve(c.at);
-    return dbxToken('grant_type=refresh_token&refresh_token='+encodeURIComponent(c.rt)+'&client_id='+encodeURIComponent(c.key)).then(function(j){
-      c.at=j.access_token;c.exp=Date.now()+(j.expires_in||14400)*1000-60000;dbxSet(c);return c.at;
-    });
-  }
-  function dbxErr(e){toast('Dropbox: '+(e&&e.message||'operazione non riuscita'),6000)}
-  function dbxUp(){
-    var tx=window.__turniText?window.__turniText():'';
-    dbxAccess().then(function(t){
-      return fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:'/turni.json',mode:'overwrite',mute:true})},body:tx});
-    }).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error('errore '+r.status+' '+x.slice(0,80))});imp.dbxmsg='inviato '+new Date().toLocaleString('it-IT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});toast('Turni salvati in Dropbox');renderSheet()}).catch(dbxErr);
-  }
-  function dbxDown(){
-    dbxAccess().then(function(t){
-      return fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Authorization':'Bearer '+t,'Dropbox-API-Arg':JSON.stringify({path:'/turni.json'})}});
-    }).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error(r.status===409?'nessun file turni in Dropbox: invialo prima dall’altro dispositivo':'errore '+r.status)});return r.text()}).then(function(tx){
-      var d=null;try{d=JSON.parse(tx)}catch(e){}
-      if(window.__applyTurni&&window.__applyTurni(d)){toast('Turni ricevuti: settimana dal '+d.weekStart);closeSheet()}else throw new Error('il file in Dropbox non è valido');
-    }).catch(dbxErr);
-  }
   function turniCopy(){
     var tx=window.__turniText?window.__turniText():'';
     function fb(){imp.tmode='copy';imp.ttext=tx;renderSheet();setTimeout(function(){var a=$('#tcopyout');if(a){a.focus();a.select()}},50)}
     try{navigator.clipboard.writeText(tx).then(function(){imp.tmode='';toast('Turni copiati: incollali nell’altra app con “Incolla turni”')},fb)}catch(e){fb()}
   }
 
-  function pasteFromClip(){
-    try{navigator.clipboard.readText().then(function(t){
-      if(t&&t.indexOf('turni-export')>=0){var ta=$('#tpastein');if(ta){ta.value=t;toast('Turni incollati: tocca “Importa i turni incollati”')}}
-    },function(){})}catch(e){}
+  function waText(){
+    var t='*Turni settimana '+weekRange()+'*\n';
+    S.people.forEach(function(p){
+      var any=WD().some(function(d){return S.cells[p.id+'|'+d]});
+      if(!any)return;
+      t+='\n*'+p.name+'*\n'+remLines(p).join('\n')+'\n';
+    });
+    return t;
+  }
+  function waShare(){imp.tmode='wa';if(!imp.wasel)imp.wasel=[];renderSheet()}
+  function waIcs(ids){
+    var keep=S.remSel,keepP=S.remPerson,L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Turni//IT','CALSCALE:GREGORIAN'],n=0,st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+    function esc2(x){return String(x).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
+    try{
+      S.people.forEach(function(p){
+        if(ids.indexOf(p.id)<0)return;
+        S.remSel=[p.id];
+        remEvents(p).forEach(function(e){
+          if(/orario normale$/i.test(e.title))return;
+          var d=e.iso.replace(/-/g,''),u=p.id+'-'+d+'@turni';
+          L.push('BEGIN:VEVENT','UID:'+u,'DTSTAMP:'+st,'SUMMARY:'+esc2(e.title));
+          if(e.start){var t=e.start.replace(':','')+'00';L.push('DTSTART:'+d+'T'+t,'DTEND:'+d+'T'+t)}
+          else{var dt=new Date(e.iso+'T12:00:00');dt.setDate(dt.getDate()+1);L.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate()))}
+          L.push('END:VEVENT');n++;
+        });
+      });
+    }finally{S.remSel=keep;S.remPerson=keepP}
+    L.push('END:VCALENDAR');
+    return n?L.join('\r\n'):'';
+  }
+  function waSend(){
+    var ids=(imp.wasel||[]).slice(),base='';
+    try{base=MAN?location.origin+location.pathname:(localStorage.getItem('pwa-url')||'')}catch(e){}
+    base=base.split('#')[0].split('?')[0];
+    window.__turniCodec.enc(window.__turniText()).then(function(code){
+      var msg=waText();
+      if(base)msg+='\nApri il link per aggiornare i turni nell’app:\n'+base+'?t='+code;
+      else toast('Messaggio senza link: apri una volta l’app PWA per abilitarlo');
+      var ics=ids.length?waIcs(ids):'',file=null;
+      if(ics){try{file=new File([ics],'promemoria-turni.ics',{type:'text/calendar'})}catch(e){}}
+      function wa(){try{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener')}catch(e){toast('Non riesco ad aprire WhatsApp')}}
+      if(!navigator.share){wa();if(ics)toast('Promemoria non allegabili da qui');return}
+      var d={text:msg};
+      if(file&&navigator.canShare&&navigator.canShare({files:[file]}))d.files=[file];
+      else if(ics)toast('Allegato calendario non supportato su questo dispositivo');
+      imp.tmode='';
+      navigator.share(d).then(function(){closeSheet()},function(e){if(!e||e.name!=='AbortError')wa()});
+    });
   }
   function turniPasteApply(){
     var ta=$('#tpastein'),t=ta?ta.value:'',a=t.indexOf('{'),z=t.lastIndexOf('}'),d=null;
     if(a>=0&&z>a){try{d=JSON.parse(t.slice(a,z+1))}catch(e){}}
+    var lk=!d&&/[?&]t=([A-Za-z0-9_-]+)/.exec(t);
+    if(lk){window.__turniFromLink(lk[1]).then(function(r){if(r){imp.tmode='';toast('Turni importati: settimana dal '+r.weekStart);closeSheet()}else toast('Link non valido')},function(){toast('Link non valido')});return}
     if(window.__applyTurni&&window.__applyTurni(d)){imp.tmode='';toast('Turni importati: settimana dal '+d.weekStart);closeSheet()}
     else toast('Testo non valido: incolla i turni copiati con “Copia turni”');
   }
@@ -7032,6 +7030,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return;
     }
     if(t.id==='impwk'){imp.target=t.value;return}
+    if(t.classList&&t.classList.contains('wack')){
+      var w=(imp.wasel||[]).filter(function(i){return i!==t.value});
+      if(t.checked)w.push(t.value);
+      imp.wasel=w;return}
     if(t.classList&&t.classList.contains('remck')){
       var ids=remSelIds().filter(function(i){return i!==t.value});
       if(t.checked)ids.push(t.value);
@@ -7117,15 +7119,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-copy':copyPrompt();break;
       case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
       case 'imp-tcopy':turniCopy();break;
+      case 'imp-wa':waShare();break;
+      case 'imp-wasend':waSend();break;
       case 'imp-gopwa':imp.tmode='url';renderSheet();break;
       case 'imp-pwasave':(function(){var i=$('#pwaurl'),u=i?i.value.trim():'';if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{localStorage.setItem('pwa-url',u)}catch(e){}imp.tmode='';renderSheet();try{window.open(u.split('#')[0]+'#turni-import','_blank','noopener')}catch(e){}})();break;
-      case 'imp-dbx':imp.tmode='dbx';dbxPrep();renderSheet();break;
-      case 'imp-dbxopen':dbxOpen();break;
-      case 'imp-dbxcode':dbxCode();break;
-      case 'imp-dbxup':dbxUp();break;
-      case 'imp-dbxdown':dbxDown();break;
-      case 'imp-dbxoff':try{localStorage.removeItem('dbx-v1')}catch(e){}imp.dbxmsg='';imp.tmode='';toast('Dropbox scollegato');renderSheet();break;
-      case 'imp-tpaste':imp.tmode='paste';renderSheet();pasteFromClip();break;
+      case 'imp-tpaste':imp.tmode='paste';renderSheet();break;
       case 'imp-tapply':turniPasteApply();break;
       case 'imp-share':shareImp();break;
       case 'imp-paste':pasteImport();break;
@@ -7581,7 +7579,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   /* senza account (PWA): copie complete dei dati del dispositivo in IndexedDB */
   var IDB = null;
-  function lsAll() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata' && k !== 'dbx-v1') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsAll() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   function idb() {
     if (IDB) return IDB;
     IDB = new Promise(function (res, rej) {
@@ -7753,7 +7751,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var APP = 'turni-hub-backup', pending = null, lastData = null;
-  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata' && k !== 'dbx-v1') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   /* senza account (PWA): i dati dell'archivio presenti nel file diventano dati salvati sul dispositivo */
   function dbToLs(d, out) {
     var m = d.db && d.db.main, md = d.db && d.db.media; if (!m) return;
@@ -8041,6 +8039,5 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   setTimeout(function () { tryShow(0); }, 900);
 })();
 </script>
-
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </html>
