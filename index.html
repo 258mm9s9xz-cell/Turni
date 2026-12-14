@@ -6364,19 +6364,56 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       c.at=j.access_token;c.exp=Date.now()+(j.expires_in||14400)*1000-60000;dbxSet(c);return c.at;
     });
   }
+  function hsh(t){var h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h)}
+  function lastSunday(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()}
+  /* controllo automatico: una volta a ogni domenica (alla prima apertura da domenica in poi) */
+  function askRem(ws){
+    var o=document.createElement('div');
+    o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    var b=document.createElement('div');
+    b.style.cssText='background:#fff;color:#111;border-radius:16px;padding:20px;max-width:340px;width:100%;font:500 15px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+    var p=document.createElement('p');p.style.cssText='margin:0 0 6px;font-weight:700;font-size:16px';p.textContent='Nuovi turni da Dropbox';
+    var q=document.createElement('p');q.style.cssText='margin:0 0 16px';q.textContent='Settimana dal '+ws+'. Vuoi creare i promemoria nel calendario?';
+    var r=document.createElement('div');r.style.cssText='display:flex;gap:10px';
+    function mk(t,pri,fn){var x=document.createElement('button');x.type='button';x.textContent=t;x.style.cssText='flex:1;padding:12px;border-radius:12px;border:1px solid #bbb;font:600 15px -apple-system,system-ui,sans-serif;'+(pri?'background:#2f7df6;color:#fff;border-color:#2f7df6':'background:#f3f3f3;color:#111');x.addEventListener('click',function(){o.remove();fn()});return x}
+    r.appendChild(mk('No',false,function(){}));
+    r.appendChild(mk('Sì, vai ai promemoria',true,function(){try{openSheet('promemoria',{home:true})}catch(e){}}));
+    b.appendChild(p);b.appendChild(q);b.appendChild(r);o.appendChild(b);document.body.appendChild(o);
+  }
+  function dbxAuto(){
+    var c=dbxGet(),chk=0;
+    if(!c||!c.rt)return;
+    try{chk=Number(localStorage.getItem('dbx-chk')||0)}catch(e){}
+    if(chk>=lastSunday())return;
+    dbxAccess().then(function(t){
+      return fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Authorization':'Bearer '+t,'Dropbox-API-Arg':JSON.stringify({path:'/turni.json'})}});
+    }).then(function(r){
+      if(r.status===409){try{localStorage.setItem('dbx-chk',String(Date.now()))}catch(e){}return null}
+      if(!r.ok)throw new Error('errore '+r.status);return r.text();
+    }).then(function(tx){
+      if(tx==null)return;
+      try{localStorage.setItem('dbx-chk',String(Date.now()))}catch(e){}
+      var last='';try{last=localStorage.getItem('dbx-last')||''}catch(e){}
+      var hh=hsh(tx);if(hh===last)return;
+      var d=null;try{d=JSON.parse(tx)}catch(e){}
+      if(window.__applyTurni&&window.__applyTurni(d)){try{localStorage.setItem('dbx-last',hh)}catch(e){}askRem(d.weekStart)}
+    }).catch(function(){});
+  }
+  setTimeout(dbxAuto,3000);
   function dbxErr(e){toast('Dropbox: '+(e&&e.message||'operazione non riuscita'),6000)}
-  function dbxUp(){
+  function dbxUp(auto){
     var tx=window.__turniText?window.__turniText():'';
+    try{localStorage.setItem('dbx-last',hsh(tx))}catch(e){}
     dbxAccess().then(function(t){
       return fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:'/turni.json',mode:'overwrite',mute:true})},body:tx});
-    }).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error('errore '+r.status+' '+x.slice(0,80))});imp.dbxmsg='inviato '+new Date().toLocaleString('it-IT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});toast('Turni salvati in Dropbox');renderSheet()}).catch(dbxErr);
+    }).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error('errore '+r.status+' '+x.slice(0,80))});imp.dbxmsg='inviato '+new Date().toLocaleString('it-IT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});if(auto){toast('Turni assegnati e salvati in Dropbox');return}toast('Turni salvati in Dropbox');renderSheet()}).catch(dbxErr);
   }
   function dbxDown(){
     dbxAccess().then(function(t){
       return fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Authorization':'Bearer '+t,'Dropbox-API-Arg':JSON.stringify({path:'/turni.json'})}});
     }).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error(r.status===409?'nessun file turni in Dropbox: invialo prima dall’altro dispositivo':'errore '+r.status)});return r.text()}).then(function(tx){
       var d=null;try{d=JSON.parse(tx)}catch(e){}
-      if(window.__applyTurni&&window.__applyTurni(d)){toast('Turni ricevuti: settimana dal '+d.weekStart);closeSheet()}else throw new Error('il file in Dropbox non è valido');
+      if(window.__applyTurni&&window.__applyTurni(d)){try{localStorage.setItem('dbx-last',hsh(tx))}catch(e){}toast('Turni ricevuti: settimana dal '+d.weekStart);closeSheet()}else throw new Error('il file in Dropbox non è valido');
     }).catch(dbxErr);
   }
   function turniCopy(){
@@ -7121,7 +7158,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'hq-go':{var hq0=ctx.hq;closeSheet();holApply(hq0);doRandomCore();break}
       case 'newweek':newWeek();commit();renderSheet();toast('Nuova settimana '+weekRange());break;
       case 'prevweek':prevWeek();commit();renderSheet();toast('Settimana '+weekRange());break;
-      case 'fixyes':S.fixed={week:S.weekStart,cells:JSON.parse(JSON.stringify(S.cells))};commit();toast('Turni assegnati per la settimana');closeSheet();break;
+      case 'fixyes':S.fixed={week:S.weekStart,cells:JSON.parse(JSON.stringify(S.cells))};commit();toast('Turni assegnati per la settimana');closeSheet();try{var dc=dbxGet();if(dc&&dc.rt)dbxUp(true)}catch(e){}break;
       case 'fixno':closeSheet();break;
       case 'clearyes':S.cells={};commit();closeSheet();toast('Tutti i turni sono stati cancellati');break;
       case 'imp-read':readImport();break;
@@ -7592,7 +7629,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   /* senza account (PWA): copie complete dei dati del dispositivo in IndexedDB */
   var IDB = null;
-  function lsAll() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata' && k !== 'dbx-v1') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsAll() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata' && k !== 'dbx-v1' && k !== 'dbx-chk' && k !== 'dbx-last') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   function idb() {
     if (IDB) return IDB;
     IDB = new Promise(function (res, rej) {
@@ -7764,7 +7801,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 (function () {
   var $ = function (i) { return document.getElementById(i); };
   var APP = 'turni-hub-backup', pending = null, lastData = null;
-  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata' && k !== 'dbx-v1') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function lsDump() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('__') !== 0 && k !== 'sec-v1' && k !== 'sec-act' && k !== 'ai-key' && k !== 'wk-paydata' && k !== 'dbx-v1' && k !== 'dbx-chk' && k !== 'dbx-last') o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
   /* senza account (PWA): i dati dell'archivio presenti nel file diventano dati salvati sul dispositivo */
   function dbToLs(d, out) {
     var m = d.db && d.db.main, md = d.db && d.db.media; if (!m) return;
