@@ -6374,6 +6374,15 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       c.at=j.access_token;c.exp=Date.now()+(j.expires_in||14400)*1000-60000;dbxSet(c);return c.at;
     });
   }
+  /* ponte verso Dropbox per il backup del menu: cartella dell'app, file in /backup */
+  function dbxFetch(url,arg,body){return dbxAccess().then(function(t){var h={'Authorization':'Bearer '+t};if(arg)h['Dropbox-API-Arg']=JSON.stringify(arg);if(body!=null)h['Content-Type']=arg?'application/octet-stream':'application/json';return fetch(url,{method:'POST',headers:h,body:body==null?undefined:body})})}
+  window.__toast=toast;
+  window.__dbx={
+    on:function(){var c=dbxGet();return !!(c&&c.rt)},
+    up:function(path,text){return dbxFetch('https://content.dropboxapi.com/2/files/upload',{path:path,mode:'overwrite',mute:true},text).then(function(r){if(!r.ok)throw new Error('Dropbox '+r.status)})},
+    down:function(path){return dbxFetch('https://content.dropboxapi.com/2/files/download',{path:path}).then(function(r){if(!r.ok)throw new Error('Dropbox '+r.status);return r.text()})},
+    list:function(folder){return dbxFetch('https://api.dropboxapi.com/2/files/list_folder',null,JSON.stringify({path:folder})).then(function(r){if(r.status===409)return [];if(!r.ok)throw new Error('Dropbox '+r.status);return r.json().then(function(j){return (j.entries||[]).filter(function(e){return e['.tag']==='file'}).map(function(e){return e.name})})})}
+  };
   function hsh(t){var h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h)}
   function lastSunday(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()}
   /* controllo automatico: una volta a ogni domenica (alla prima apertura da domenica in poi) */
@@ -6409,7 +6418,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var tx=window.__turniText?window.__turniText():'';
     try{localStorage.setItem('dbx-last',hsh(tx))}catch(e){}
     dbxAccess().then(function(t){
-      return fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:'/turni.json',mode:'overwrite',mute:true})},body:tx});
+      return fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:'/turni.json',mode:'overwrite',mute:true})},body:tx}).then(function(r){
+        /* copia dei dati per l'app Slave */
+        try{return fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:'/slave.json',mode:'overwrite',mute:true})},body:window.__slaveDump()}).then(function(){return r},function(){return r})}catch(e){return r}
+      });
     }).then(function(r){if(!r.ok)return r.text().then(function(x){throw new Error('errore '+r.status+' '+x.slice(0,80))});imp.dbxmsg='inviato '+new Date().toLocaleString('it-IT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});if(auto){toast('Turni assegnati e salvati in Dropbox');return}toast('Turni salvati in Dropbox');renderSheet()}).catch(dbxErr);
   }
   function dbxDown(){
@@ -6906,7 +6918,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:2147483647;max-width:calc(100% - 32px);padding:11px 18px;border-radius:14px;background:#fff;color:#111;box-shadow:0 4px 18px rgba(0,0,0,.35);font:600 13.5px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none';
       document.body.appendChild(t);
     }
-    t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},ms||3800);
+    t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},3000);
   }
   function arm(btn,fn,lab){
     if(btn.classList.contains('armed')){fn();return}
@@ -7761,13 +7773,20 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   /* interfaccia */
   function fmt(t) { try { return new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(t); } }
-  var KIND = { auto: 'Automatico', manual: 'Manuale', safety: 'Di sicurezza' };
+  var KIND = { auto: 'Automatico', manual: 'Manuale', safety: 'Di sicurezza', dropbox: 'Dropbox' };
   var chosen = null;
   function show() {
     var L = $('bk-list'); L.textContent = '';
     var p = document.createElement('p'); p.textContent = 'Caricamento…'; L.appendChild(p);
     window.__mnPanel('bk');
-    window.__backup.list().then(function (items) {
+    var dbxP = (window.__dbx && window.__dbx.on()) ? window.__dbx.list('/backup').then(function (names) {
+      return names.filter(function (n) { return /^backup-\d{8}-\d{6}\.json$/.test(n); }).map(function (n) {
+        var m = n.match(/(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/);
+        return { id: 'dbx', path: '/backup/' + n, at: new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime(), kind: 'dropbox' };
+      });
+    }).catch(function () { return []; }) : Promise.resolve([]);
+    Promise.all([window.__backup.list(), dbxP]).then(function (r) {
+      var items = r[0].concat(r[1]).sort(function (a, b) { return b.at - a.at; });
       L.textContent = '';
       if (!items.length) { var q = document.createElement('p'); q.textContent = 'Nessun backup ancora. Il primo viene creato in automatico quando ci sono dati, oppure usa il tasto qui sotto.'; L.appendChild(q); return; }
       items.forEach(function (it) {
@@ -7783,6 +7802,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     /* copia interna (elenco di Ripristina da backup) e, subito, file completo da salvare o portare su un altro dispositivo */
     window.__backup.make('manual').catch(function () {});
     var x = $('mn-bkx'); if (x) x.click();
+    if (window.__dbx && window.__dbx.on()) {
+      var d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
+      var nm = 'backup-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.json';
+      window.__dbx.up('/backup/' + nm, JSON.stringify({ app: 'turni-hub-backup', ls: lsAll() })).then(function () { window.__toast && window.__toast('Backup salvato anche in Dropbox'); }, function (e) { window.__toast && window.__toast('Backup in Dropbox non riuscito: ' + (e && e.message || 'errore')); });
+    }
   });
   $('bk-back').addEventListener('click', function () { window.__mnPanel('main'); });
   $('bkc-no').addEventListener('click', show);
@@ -7793,8 +7817,18 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   $('bkc-yes').addEventListener('click', function () {
     if (!chosen) return;
     window.__mnPanel('busy'); document.querySelector('#mn-busy h2').textContent = 'Ripristino in corso…';
-    window.__backup.restore(chosen.id).then(function () {
-      try { window.__lsClearKeep(); } catch (e) {}
+    var rp = chosen.kind === 'dropbox'
+      ? window.__dbx.down(chosen.path).then(function (tx) {
+          var d = JSON.parse(tx), ls = d && d.ls; if (!ls) throw new Error('file non valido');
+          return window.__backup.make('safety').catch(function () {}).then(function () {
+            window.__lsClearKeep(); Object.keys(ls).forEach(function (k) { if (/^(sec-|__|wk-paydata|dbx|ai-key)/.test(k)) return; try { localStorage.setItem(k, ls[k]); } catch (e) {} });
+          });
+        })
+      : window.__backup.restore(chosen.id);
+    rp.then(function () {
+      /* con l'archivio nell'account la copia locale va svuotata; senza account (PWA) contiene i dati appena ripristinati */
+      return (window.__backup.hasDb ? window.__backup.hasDb().catch(function () { return false; }) : Promise.resolve(false)).then(function (ok) { if (ok) { try { window.__lsClearKeep(); } catch (e) {} } });
+    }).then(function () {
       location.hash = ''; location.reload();
     }, function () { document.querySelector('#mn-busy h2').textContent = 'Ripristino non riuscito'; setTimeout(function () { window.__mnPanel('main'); }, 1800); });
   });
@@ -7822,6 +7856,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (md.docs && md.docs.logo && md.docs.logo.data) out['hub-logo'] = md.docs.logo.data;
     }
   }
+  /* dati per l'app Slave: tutto tranne scadenze, collegamenti e dati personali */
+  window.__slaveDump = function () { var o = lsDump(); ['scadenze-v1', 'hub-links', 'hub-icons', 'hub-logo'].forEach(function (k) { delete o[k]; }); return JSON.stringify({ app: 'slave-data', ls: o }); };
   function jp(x) { try { return JSON.parse(x); } catch (e) { return null; } }
   function summary(d) {
     var L = [], ls = d.ls || {}, db = d.db && d.db.main, T = jp(ls['turni-settimanali-v3']), P = jp(ls['registro-presenze-v1']);
