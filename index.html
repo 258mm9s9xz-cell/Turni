@@ -533,7 +533,7 @@
         </span>
         <div style="min-width:0">
           <h2>Registro Presenze</h2>
-          <p>Ore lavorate, ferie, permessi e riposi del mese.</p>
+          
         </div>
       </div>
       <span class="open">Apri
@@ -607,7 +607,7 @@
       <button type="button" class="plusbtn" id="nl-open" aria-label="Nuovo collegamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
     <div class="links" id="links"></div>
-    <p class="hint">Tocca la matita accanto a un sito per rinominarlo, cambiare l'immagine o l'indirizzo, oppure eliminarlo.</p>
+    
     <p class="hint" id="links-note" hidden></p>
     <p class="msg" id="img-msg" role="status"></p>
   </section>
@@ -690,14 +690,14 @@
         </button>
       </div>
       <div class="fr-people" id="fr-people"></div>
-      <p class="fr-note" id="fr-pnote">Tocca un nome per vedere la sua scheda. Per disattivarlo tienilo premuto 3 secondi.</p>
+      
       <div class="fr-others" id="fr-others" hidden>
         <p class="fr-others-t">Altri dipendenti</p>
         <div class="fr-people" id="fr-others-list"></div>
       </div>
     </section>
     <div id="fr-persons" class="section"></div>
-    <section aria-labelledby="fr-h-sec" class="section">
+    <section aria-labelledby="fr-h-sec" class="section" hidden style="display:none">
       <div class="sec-h"><h2 id="fr-h-sec">Sezioni</h2></div>
       <div class="fr-map" id="fr-seclist"></div>
       <button type="button" class="ghost" id="fr-newsec">Nuova sezione</button>
@@ -1085,7 +1085,7 @@ img{max-width:100%}
     </div>
     <div id="day"><span id="dayTitle" hidden></span>
       <div class="whoRow"><div class="chips" id="who" role="group" aria-label="Per chi segni?"></div><button type="button" class="whoFold" id="whoFold" aria-expanded="false" aria-controls="whoMore" aria-label="Mostra gli altri dipendenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
-      <p class="hint" id="whoNote">Tocca un nome per vederne i dati. Per disattivarlo tienilo premuto 3 secondi.</p>
+      
       <div class="whoMore" id="whoMore" hidden>
         <p class="whoT">Altri dipendenti</p>
         <div class="chips" id="whoList" role="group" aria-label="Altri dipendenti"></div>
@@ -1123,7 +1123,7 @@ img{max-width:100%}
   <section class="ledger-wrap" id="allWrap" hidden aria-labelledby="allTitle">
     <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 010 6.6M18.5 14.8c1.6.8 2.7 2.4 3 5.2"/></svg><h2 id="allTitle"></h2></div>
     <div class="tbl"><table class="ledger ppl" id="allTable"></table></div>
-    <p class="hint">Ore lavorate, ferie in giorni, permessi e ROL in ore, riposi in numero.</p>
+    
   </section>
 
   <button type="button" class="ghost" id="payBp" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;font-weight:600;border-radius:10px">Controllo</button>
@@ -1140,7 +1140,7 @@ img{max-width:100%}
     <p class="hint" id="payHint2" style="margin:0"></p>
     <label class="paychk"><input id="payPerm" type="checkbox"><span>Conta i permessi come ore retribuite</span></label>
     <div class="result" id="payRes"></div>
-    <p class="hint" id="payHint">Stima indicativa sul mese mostrato: usa le ore del registro (lavorate, ferie, riposi e ROL) e un calcolo mensile annualizzato con le regole 2026. Non include tredicesima, straordinari, festività, ratei, detrazioni per familiari e altre voci: confrontala con il cedolino.</p>
+    
   </section>
 </div>
 
@@ -1151,7 +1151,7 @@ img{max-width:100%}
       <button type="button" class="ghost" id="shClose">Chiudi</button>
     </div>
     <div class="opts" id="opts"></div>
-    <p class="hint">Ferie a mezza giornata, riposo e ROL si possono combinare: toccane più di uno. Le altre opzioni valgono da sole.</p>
+    
     <div id="extra"></div>
     <div id="result"></div>
     <button type="button" class="done" id="shDone">Fatto</button>
@@ -1417,7 +1417,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   <div class="kalert" id="kalert" hidden></div>
   <div class="tbl" id="tbl"></div>
   <div class="status" style="margin-top:6px"><span id="seeing"></span></div>
-  <p class="legend">Le caselle vuote indicano nessun turno. Il punto scuro segna un turno inserito a mano: Random non lo cambia.</p>
+  
   <div class="acts3" style="display:flex;flex-direction:column;gap:8px;margin-top:-4px"><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-asg" style="color:var(--accent)">Assegna</button></div><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-print" style="color:var(--green)">Stampa</button></div></div><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-rem" style="color:var(--yellow)">Promemoria</button></div><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-clr" style="color:var(--red)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Cancella turni</button></div></div></div>
 
   <section>
@@ -2721,7 +2721,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!act.length) peopleEl.appendChild(el('p', 'fr-note', 'Nessun dipendente attivo: apri la freccia e tocca un nome per attivarlo.'));
     oth.forEach(function (p) { othersEl.appendChild(chipFor(p)); });
     foldBtn.hidden = !oth.length;
-    document.getElementById('fr-pnote').hidden = !act.length;
     if (!oth.length) setFold(true);
   }
 
@@ -2874,7 +2873,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       card.appendChild(ph);
       if (!pe.prof) card.appendChild(el('p', 'fr-note', 'Nelle Presenze non c\'è ancora una persona con questo nome, quindi i giorni non si scalano da soli. Aggiungila da Presenze › Impostazioni con lo stesso nome.'));
       var grid = el('div', 'fr-grid');
-      st.sections.forEach(function (sec) { grid.appendChild(catBox(pe.key, sec)); });
+      st.sections.forEach(function (sec) { if (sectionConnected(sec)) grid.appendChild(catBox(pe.key, sec)); });
       card.appendChild(grid);
       personsEl.appendChild(card);
     });
@@ -3473,6 +3472,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         if (sec.match && new RegExp(sec.match, 'i').test(c.name) && sec.sources.indexOf(c.id) < 0) sec.sources.push(c.id);
       });
     });
+    /* una casella per ogni tipo dei turni secondari (creati nei Turni e tenuti nel registro): si crea e si toglie da sola */
+    var cids = {};
+    pres.custom.forEach(function (c) { cids[c.id] = 1; });
+    var before = st.sections.length;
+    st.sections = st.sections.filter(function (x) { return !x.auto || cids[x.src]; });
+    if (st.sections.length !== before) changed = true;
+    pres.custom.forEach(function (c) {
+      if (st.sections.some(function (x) { return x.sources.indexOf(c.id) >= 0; })) return;
+      st.sections.push({ id: 'c_' + c.id, name: c.name, color: c.color || PALETTE[st.sections.length % PALETTE.length], mode: 'cum', unit: c.hourly ? 'h' : 'g', sources: [c.id], auto: 1, src: c.id });
+      changed = true;
+    });
     /* una persona dei Turni che compare poi nelle Presenze con lo stesso nome tiene i suoi saldi */
     var byName = {};
     pres.profiles.forEach(function (p) { byName[norm(p.name)] = p; });
@@ -3490,7 +3500,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var profs = raw && Array.isArray(raw.profiles) ? raw.profiles : [];
     pres = {
       profiles: profs.filter(function (p) { return p && p.id; }).map(function (p) { return { id: String(p.id), name: String(p.name || ''), hours: p.hours, days: p.days || {} }; }),
-      custom: raw && Array.isArray(raw.custom) ? raw.custom.filter(function (c) { return c && c.id; }).map(function (c) { return { id: String(c.id), name: String(c.name || ''), effect: c.effect, color: c.color }; }) : []
+      custom: raw && Array.isArray(raw.custom) ? raw.custom.filter(function (c) { return c && c.id; }).map(function (c) { return { id: String(c.id), name: String(c.name || ''), effect: c.effect, color: c.color, hourly: !!c.hourly }; }) : []
     };
     presLoaded = true;
     reconcile(); renderAll();
@@ -3513,6 +3523,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var secs = Array.isArray(raw.sections) ? raw.sections.filter(function (x) { return x && x.id && x.name; }).map(function (x) {
         var o = { id: String(x.id), name: String(x.name), color: String(x.color || PALETTE[6]), mode: x.mode === 'cum' ? 'cum' : 'dec', unit: x.unit === 'h' ? 'h' : 'g', sources: Array.isArray(x.sources) ? x.sources.map(String) : [] };
         if (x.match) o.match = String(x.match);
+        if (x.auto) { o.auto = 1; o.src = String(x.src || ''); }
         if (o.id === 'ferie' || o.id === 'exf') o.unit = 'g'; else if (o.id === 'rol') o.unit = 'h';   /* ferie ed ex festività in giorni, ROL in ore */
         return o;
       }) : [];
@@ -3911,7 +3922,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       others.push('<button type="button" class="chip txt" data-tperson="' + esc(tp.name) + '" aria-pressed="false">' + esc(tp.name) + '</button>');
     });
     $('whoList').innerHTML = others.join('');
-    $('whoNote').hidden = !actP.length;
     $('whoFold').hidden = !others.length;
     if (!others.length) whoOpen = false;
     setWhoFold(whoOpen);
@@ -3955,7 +3965,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (c.riposo) rows.push(['Riposo settimanale', n(c.riposo) + ' giorni']);
       if (hasType('permesso')) rows.push(['Permesso', c.perm ? n(c.perm) + ' h' : 'scegli le ore']);
       if (hasType('rol')) rows.push(['ROL', c.rol ? n(c.rol) + ' h' : 'scegli le ore']);
-      var autoNote = (p.auto && p.auto[sel] && p.auto[sel] === JSON.stringify(items)) ? '<p class="hint">Compilato in automatico dai turni. Puoi cambiarlo quando vuoi.</p>' : '';
+      var autoNote = (p.auto && p.auto[sel] && p.auto[sel] === JSON.stringify(items)) ? '' : '';
       res = autoNote + '<div class="result">' + rows.map(function (r) {
         return '<div class="result-row"><span class="muted">' + r[0] + '</span><b>' + r[1] + '</b></div>';
       }).join('') + '<div class="result-actions"><button type="button" class="link" id="clearDay">Cancella questo giorno</button></div></div>';
@@ -4063,7 +4073,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var html;
     if (!rate && !fixed) {
       html = rows.map(function (r) { return '<div class="result-row"><span class="muted">' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') +
-        '<p class="hint" style="margin:6px 0 0">Inserisci la paga oraria lorda per vedere la proiezione del netto.</p>';
+        '';
     } else {
       var lordo = rate * paid + fixed;
       var inps = lordo * 0.0919 + Math.max(0, lordo - 55004 / 12) * 0.01;
@@ -4089,7 +4099,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       $('payRate').value = e0.rate || ''; $('payFixed').value = e0.fixed || ''; $('payAdd').value = e0.add || ''; $('payOther').value = e0.other || ''; $('payPerm').checked = e0.perm;
     }
     var sl = payEff(p).slip;
-    $('payHint2').textContent = sl ? 'Dati letti dalla busta paga' + (sl.month ? ' di ' + sl.month.slice(5) + '/' + sl.month.slice(0, 4) : '') + ': puoi modificarli qui sopra.' : 'Premi “Controllo” qui sopra e carica la busta paga per compilare questi campi in automatico.';
+    $('payHint2').textContent = '';
     renderPayRes();
   }
   function payChanged() {
@@ -4125,7 +4135,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     $('ledger').innerHTML = '<thead><tr><th scope="col"><span class="sr" hidden>Voce</span></th><th scope="col">' + monthName +
       '</th><th scope="col">' + view.y + '</th></tr></thead><tbody>' +
       rows.map(function (r) { return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</tbody>';
-    $('sumHint').textContent = 'Giornata di ' + n(H) + ' ore, orario ' + p.schedule + '. Ogni riposo settimanale vale mezza giornata.';
+    $('sumHint').textContent = '';
 
     var show = state.profiles.length > 1;
     $('allWrap').hidden = !show;
@@ -5707,13 +5717,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function workSelS(val){return workSel(val).replace('data-hf=','data-sf=')}
   function vSettimana(){
     var H=S.sunH,split=H.mode==='split',sun=!!S.days[6];
-    var h=head('Settimana',true)+'<p class="hint">Scegli i giorni in cui si lavora. Random assegna i turni solo nei giorni selezionati, con le stesse regole per tutti.</p>'+
+    var h=head('Settimana',true)+''+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">'+DAYS.map(function(n,i){
         return '<button class="chip'+(S.days[i]?' on':'')+'" style="height:28px;min-height:0;padding:0 10px;font-size:12px" type="button" data-act="wday" data-d="'+i+'" aria-pressed="'+(!!S.days[i])+'">'+DAYFULL[i]+'</button>';
       }).join('')+'</div>';
     if(sun){
       var d=mainDurH(H),mm=S.shifts.filter(function(x){return x.kind==='main'&&x.anc});
-      h+='<div class="lbl" style="margin-top:14px">Orario della domenica</div><p class="hint">Vale solo per la domenica. Gli altri giorni usano l’orario della sezione Orario.</p>'+
+      h+='<div class="lbl" style="margin-top:14px">Orario della domenica</div>'+
         '<div class="card"><div class="fg">'+
         '<label class="f" style="grid-column:1/-1">Modalità<select data-sf="mode"><option value="cont"'+(!split?' selected':'')+'>Continuato</option><option value="split"'+(split?' selected':'')+'>Spezzato</option></select></label>'+
         '<label class="f">Inizio turno'+timeSelS('sm',H.sm,5,22)+'</label>'+
@@ -5810,7 +5820,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }
     if(isSick(sh)){
       var dflt=iso(dayDate(nd.length?nd[nd.length-1]:ctx.d)),mn=iso(dayDate(ctx.d));
-      h2+='<div class="lbl" style="margin-top:14px">Data di fine malattia</div><p class="hint">Può andare oltre la settimana: nelle settimane successive la malattia viene assegnata da sola fino a questa data (compresa).</p>'+
+      h2+='<div class="lbl" style="margin-top:14px">Data di fine malattia</div>'+
         '<label class="f">Fino al<input type="date" id="sickto" min="'+mn+'" value="'+dflt+'"></label>'+
         '<button class="btn pri" type="button" data-act="repto" style="width:100%;margin:8px 0 12px">Assegna fino a questa data</button>';
     }
@@ -5887,7 +5897,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var sel=ctx.days,pairs=[];
     sel.forEach(function(d){keyMissing(d,true).forEach(function(m){pairs.push({d:d,m:m})})});
     var h2=head('Chiavi temporanee',false)+
-      '<p class="hint">Scegli chi tiene le chiavi solo nei giorni selezionati. Le chiavi temporanee si disattivano da sole appena chi ha le chiavi torna a coprire apertura e chiusura.</p>';
+      '';
     if(pd.length>1||true){
       h2+='<div class="lbl">Giorni</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">'+pd.map(function(d){
         return '<button class="chip'+(sel.indexOf(d)>=0?' on':'')+'" type="button" data-act="tkday" data-d="'+d+'" aria-pressed="'+(sel.indexOf(d)>=0)+'">'+DAYS[d]+(keyIssues(d,true).length?' !':'')+'</button>';
@@ -5986,12 +5996,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vStampa(){
     var h=head('Stampa',!(ctx&&ctx.home))+
-      '<p class="hint">Il foglio è in formato A4, centrato, con due giorni affiancati. Scegli l’orientamento qui sotto. Si compila con i dati attuali ogni volta che scarichi un file.</p>'+
+      ''+
       previewHtml()+
       '<div class="orr"><label><input type="checkbox" id="por-l"'+(printPortrait()?'':' checked')+'> Orizzontale</label><label><input type="checkbox" id="por-p"'+(printPortrait()?' checked':'')+'> Verticale</label></div>'+
       '<div class="row2"><button class="btn pri" type="button" data-act="dl-pdf"'+(DL?'':' disabled')+'>Scarica PDF</button><button class="btn" type="button" data-act="dl-xlsx"'+(DL?'':' disabled')+'>Scarica Excel</button></div>'+
       '<button class="btn" type="button" data-act="save-img"'+(DL?'':' disabled')+' style="width:100%;margin-top:8px;border-color:var(--accent);color:var(--accent)">Salva su Foto</button>'+
-      '<p class="hint" style="margin-top:12px">Scarica il PDF per stamparlo subito. Scarica l’Excel se vuoi modificarlo prima. Stampato dall’Excel esce identico, già adattato a una pagina A4.</p>';
+      '';
     if(!DL)h+='<p class="hint">Qui il salvataggio dei file non è disponibile. Puoi copiare la tabella e incollarla in Excel.</p>';
     h+='<div id="fb"></div><button class="btn" type="button" data-act="copy" style="width:100%">Copia per Excel</button>';
     return h;
@@ -6018,12 +6028,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vFissa(){
     return '<div class="sh"><h2>Vuoi assegnare i turni?</h2><button class="x" type="button" data-act="close">Chiudi</button></div>'+
-      '<p class="hint">Se scegli <b>Sì</b> i turni attuali si fissano: restano uguali per tutta la settimana e l’app li mostra così anche se li cancelli o la riapri, fino a una nuova assegnazione. Se scegli <b>No</b> rimane tutto com’è, senza nuova conferma.</p>'+
+      ''+
       '<div class="row2"><button class="btn" type="button" data-act="fixno">No</button><button class="btn pri" type="button" data-act="fixyes">Sì</button></div>';
   }
   function vClear(){
     var hm=ctx&&ctx.home;
-    return head('Cancella turni',!hm)+'<p class="hint">Tutti i turni assegnati vengono rimossi, sia quelli manuali sia quelli casuali. Restano il personale, l’orario e l’elenco dei turni.</p>'+
+    return head('Cancella turni',!hm)+''+
       '<div class="row2"><button class="btn" type="button" data-act="'+(hm?'close':'go')+'" data-v="menu">Annulla</button><button class="btn pri" type="button" style="background:var(--red);border-color:var(--red);color:var(--red-fg)" data-act="clearyes">Cancella tutto</button></div>';
   }
   /* Menu al click su una casella: propone solo i turni assegnabili in quella fascia. */
@@ -6031,7 +6041,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var p=S.people.find(function(x){return x.id===ctx.p});if(!p)return head('Turno',false);
     var d=ctx.d,r=ctx.r,rows=getRows(),cur=S.cells[p.id+'|'+d];
     var h='<div class="sh"><h2>'+esc(p.name)+' · '+DAYFULL[d]+' '+dayText(d)+'</h2><button class="x" type="button" data-act="close">Chiudi</button></div>'+
-      '<p class="hint">Fascia '+rowLabel(rows[r])+'. Scegli il turno da assegnare.</p>';
+      '';
     var opts='';
     S.shifts.filter(function(s){return s.kind==='main'&&rowIndexOfTime(smin(s))===r}).sort(byTime).forEach(function(s){
       var holder=s.single?S.people.find(function(q){var qc=S.cells[q.id+'|'+d];return q.id!==p.id&&qc&&qc.s===s.id}):null;
@@ -6212,7 +6222,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vImport(){
     var h=head('Import',!(ctx&&ctx.home));
-    h+='<p class="hint">'+'Carica una foto o uno screenshot del foglio dei turni, con la stessa struttura del PDF di stampa. '+'Leggo le caselle compilate e le inserisco nella tabella, nella stessa posizione. I turni vanno nella settimana mostrata nell’app ('+weekRange()+').</p>';
+    
     if(!SMP&&!MAN)return h+'<p class="hint">Questa funzione non è disponibile in questa visualizzazione. Aprila dall’app Claude o da claude.ai.</p>';
     if(!SMPLIM&&!MAN)return h+'<p class="hint">Preparo la funzione…</p>';
     if(!MAN&&!SMPLIM.images)return h+'<p class="hint">Qui non posso inviare immagini a Claude. Riapri la pagina e riprova.</p>';
@@ -6222,15 +6232,15 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       '<label class="filebtn'+(imp.busy?' off':'')+'" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia':'Scegli')+'</label>'+
       '<input type="file" class="sr" id="imgf" accept="'+lim.mediaTypes.join(',')+',application/json,.json"'+(lim.maxCount>1?' multiple':'')+(imp.busy?' disabled':'')+'>'+
       (imp.urls.length?'<span class="fn">'+imp.urls.length+(imp.urls.length===1?' foto caricata':' foto caricate')+'</span>':'')+'</div>';
-    h+='<a class="filebtn" style="margin-top:8px;text-decoration:none" href="https://claude.ai/new?q='+encodeURIComponent(IMPORT_PROMPT)+'" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Apri la chat di Claude</a>';
+    h+='<a class="filebtn" style="margin-top:10px;text-decoration:none" href="https://claude.ai/new?q='+encodeURIComponent(IMPORT_PROMPT)+'" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>Apri la chat di Claude</a>';
     if(imp.urls.length)h+='<div class="thumbs">'+imp.urls.map(function(u){return '<img src="'+u+'" alt="Anteprima del foglio">'}).join('')+'</div>';
-    h+='<p class="hint">Se la foto è piccola o sfocata, caricane più d’una, per esempio una per ogni riga di tabelle.</p>';
+    h+='';
     if(imp.busy){
       h+='<div class="row2"><button class="btn" type="button" disabled>Sto leggendo… può servire un minuto</button><button class="btn dng" type="button" data-act="imp-stop" style="flex:none">Stop</button></div>';
     }else{
-      h+='<button class="btn pri" type="button" data-act="imp-read" style="width:100%"'+(imp.files.length?'':' disabled')+'>Leggi i turni</button>';
+      h+='<button class="btn pri" type="button" data-act="imp-read" style="width:100%;margin-top:10px"'+(imp.files.length?'':' disabled')+'>Leggi i turni</button>';
     }
-    if(MAN&&imp.pasteOpen&&!imp.raw&&!imp.busy)h+='<div class="lbl">Risposta di Claude</div><p class="hint">Claude ti risponde con i turni letti: copia tutta la risposta e incollala qui.</p><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Usa la risposta</button><button class="btn" type="button" data-act="imp-copy" style="width:100%;margin-top:8px">Copia di nuovo le istruzioni</button>';
+    if(MAN&&imp.pasteOpen&&!imp.raw&&!imp.busy)h+='<div class="lbl">Risposta di Claude</div><textarea id="imppaste" rows="5" placeholder="Incolla qui la risposta di Claude" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-paste" style="width:100%">Usa la risposta</button><button class="btn" type="button" data-act="imp-copy" style="width:100%;margin-top:8px">Copia di nuovo le istruzioni</button>';
     if(imp.err)h+='<p class="err">'+esc(imp.err)+'</p>';
     if(imp.raw&&!imp.busy){
       var res=interpret(imp.raw),sels=S.shifts.filter(function(s){return s.kind==='sec'&&!s.ask&&!s.fix});
@@ -6249,28 +6259,28 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(!res.days.length)h+='<p class="hint">Non ho riconosciuto nessun giorno nell’immagine.</p>';
       if(newN.length)h+='<p class="hint">Nomi nuovi, che verranno aggiunti al personale: <b>'+esc(newN.join(', '))+'</b>.</p>';
       if(res.warn.length)h+='<p class="hint">'+res.warn.map(esc).join('<br>')+'</p>';
-      if(res.days.length)h+='<p class="hint">Controlla i turni qui sopra. Applicando, vengono sostituiti i turni dei giorni e delle persone letti. Gli altri restano come sono.</p><button class="btn pri" type="button" data-act="imp-apply" style="width:100%">Applica alla tabella</button>';
+      if(res.days.length)h+='<button class="btn pri" type="button" data-act="imp-apply" style="width:100%;margin-top:10px">Applica alla tabella</button>';
     }
-    h+='<button class="btn" type="button" data-act="imp-export" style="width:100%;margin-top:14px">Esporta turni</button><p class="hint">Salva su file i turni della settimana assegnati: poi li importi nell’altra app con “Scegli”.</p>';
+    h+='<button class="btn" type="button" data-act="imp-export" style="width:100%;margin-top:10px">Esporta turni</button>';
     (function(){var st='flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px;text-align:center;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box',mid;
       if(MAN)mid='<a class="btn" href="'+ARTIFACT_URL+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’artifact</a>';
       else{var pu='';try{pu=localStorage.getItem('pwa-url')||''}catch(e){}
         mid=pu?'<a class="btn" href="'+esc(pu.split('#')[0])+'#turni-import" target="_blank" rel="noopener" style="'+st+'">Vai all’app</a>':'<button class="btn" type="button" data-act="imp-gopwa" style="'+st+'">Vai all’app</button>'}
-      h+='<div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div>'})();
-    h+='<p class="hint">Senza file: copia i turni come testo e incollali nell’altra app con “Incolla turni”.</p>';
+      h+='<div style="display:flex;gap:10px;margin-top:10px"><button class="btn" type="button" data-act="imp-tcopy" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Copia turni</button>'+mid+'<button class="btn" type="button" data-act="imp-tpaste" style="flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:14px">Incolla turni</button></div>'})();
+    h+='';
     (function(){
       var c=dbxGet();
       h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b>Dropbox</b>';
       if(c&&c.rt){
-        h+='<p class="hint">Collegato'+(imp.dbxmsg?' · '+esc(imp.dbxmsg):'')+'. “Invia” salva i turni della settimana in Dropbox, “Ricevi” li legge sull’altro dispositivo.</p><div style="display:flex;gap:6px"><button class="btn pri" type="button" data-act="imp-dbxup" style="flex:1;min-width:0;font-size:14px">Invia a Dropbox</button><button class="btn" type="button" data-act="imp-dbxdown" style="flex:1;min-width:0;font-size:14px">Ricevi da Dropbox</button></div><button class="btn" type="button" data-act="imp-dbxoff" style="width:100%;margin-top:6px;font-size:13px;opacity:.7">Scollega Dropbox</button>';
+        h+='<p class="hint">Collegato'+(imp.dbxmsg?' · '+esc(imp.dbxmsg):'')+'</p><div style="display:flex;gap:10px"><button class="btn pri" type="button" data-act="imp-dbxup" style="flex:1;min-width:0;font-size:14px">Invia a Dropbox</button><button class="btn" type="button" data-act="imp-dbxdown" style="flex:1;min-width:0;font-size:14px">Ricevi da Dropbox</button></div><button class="btn" type="button" data-act="imp-dbxoff" style="width:100%;margin-top:10px;font-size:13px;opacity:.7">Scollega Dropbox</button>';
       }else if(imp.tmode==='dbx'){
-        h+='<p class="hint">1) Scrivi la chiave dell’app Dropbox e tocca “Apri Dropbox”: autorizza, poi copia il codice che ti mostra.<br>2) Torna qui, incolla il codice e tocca “Conferma”.</p><input id="dbxkey" type="text" autocapitalize="off" autocorrect="off" placeholder="Chiave app Dropbox" value="'+esc((c&&c.key)||'')+'" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
+        h+='<input id="dbxkey" type="text" autocapitalize="off" autocorrect="off" placeholder="Chiave app Dropbox" value="'+esc((c&&c.key)||'')+'" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
           '<button class="btn" type="button" data-act="imp-dbxopen" style="width:100%;margin-bottom:8px">Apri Dropbox</button><input id="dbxcode" type="text" autocapitalize="off" autocorrect="off" placeholder="Incolla qui il codice" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
           '<button class="btn pri" type="button" data-act="imp-dbxcode" style="width:100%">Conferma</button>';
-      }else h+='<p class="hint">Sincronizza i turni tra i tuoi dispositivi tramite il tuo Dropbox.</p><button class="btn" type="button" data-act="imp-dbx" style="width:100%">Collega Dropbox</button>';
+      }else h+='<button class="btn" type="button" data-act="imp-dbx" style="width:100%">Collega Dropbox</button>';
       h+='</div>';
     })();
-    if(imp.tmode==='url')h+='<p class="hint">Scrivi l’indirizzo della tua app (lo trovi nella barra di Safari quando la apri). Lo ricordo per le prossime volte.</p><input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
+    if(imp.tmode==='url')h+='<input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
     if(imp.tmode==='copy')h+='<p class="hint">Non sono riuscito a copiare in automatico: tieni premuto sul testo, scegli “Seleziona tutto” e poi “Copia”.</p><textarea id="tcopyout" rows="5" readonly style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+esc(imp.ttext||'')+'</textarea>';
     if(imp.tmode==='paste')h+='<textarea id="tpastein" rows="5" placeholder="Incolla qui i turni copiati" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"></textarea><button class="btn pri" type="button" data-act="imp-tapply" style="width:100%">Importa i turni incollati</button>';
     return h;
@@ -6368,17 +6378,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function lastSunday(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d.getTime()}
   /* controllo automatico: una volta a ogni domenica (alla prima apertura da domenica in poi) */
   function askRem(ws){
-    var o=document.createElement('div');
-    o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
-    var b=document.createElement('div');
-    b.style.cssText='background:#fff;color:#111;border-radius:16px;padding:20px;max-width:340px;width:100%;font:500 15px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)';
-    var p=document.createElement('p');p.style.cssText='margin:0 0 6px;font-weight:700;font-size:16px';p.textContent='Nuovi turni da Dropbox';
-    var q=document.createElement('p');q.style.cssText='margin:0 0 16px';q.textContent='Settimana dal '+ws+'. Vuoi creare i promemoria nel calendario?';
-    var r=document.createElement('div');r.style.cssText='display:flex;gap:10px';
-    function mk(t,pri,fn){var x=document.createElement('button');x.type='button';x.textContent=t;x.style.cssText='flex:1;padding:12px;border-radius:12px;border:1px solid #bbb;font:600 15px -apple-system,system-ui,sans-serif;'+(pri?'background:#2f7df6;color:#fff;border-color:#2f7df6':'background:#f3f3f3;color:#111');x.addEventListener('click',function(){o.remove();fn()});return x}
-    r.appendChild(mk('No',false,function(){}));
-    r.appendChild(mk('Sì, vai ai promemoria',true,function(){try{openSheet('promemoria',{home:true})}catch(e){}}));
-    b.appendChild(p);b.appendChild(q);b.appendChild(r);o.appendChild(b);document.body.appendChild(o);
+    var o=document.createElement('div');o.className='act-ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+    o.innerHTML='<div class="act-box"><h2>Nuovi turni da Dropbox</h2><p></p><button type="button" class="act-b act-keep" data-r="1">Sì, vai ai promemoria</button><button type="button" class="act-b" data-r="0">No</button></div>';
+    o.querySelector('p').textContent='Settimana dal '+ws+'. Vuoi creare i promemoria nel calendario?';
+    o.addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(!b)return;o.remove();if(b.getAttribute('data-r')==='1'){try{openSheet('promemoria',{home:true})}catch(x){}}});
+    document.body.appendChild(o);
   }
   function dbxAuto(){
     var c=dbxGet(),chk=0;
@@ -6632,7 +6636,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var h=head('Promemoria',true);
     if(!S.people.length)return h+'<p class="hint">Aggiungi prima il personale.</p>';
     var p=remPerson(),ev=remEvents(p);
-    h+='<p class="hint">Un evento al giorno nel Calendario con il turno, per la settimana mostrata nell’app. Con Siri puoi chiedere “che turno faccio domani?”. Compila prima la tabella dei turni.</p>'+
+    h+=''+
       '<div class="lbl">Per chi · puoi sceglierne più di una</div>'+S.people.map(function(x){return '<label class="chk" style="margin-top:6px"><input class="remck" type="checkbox" value="'+x.id+'"'+(remSelIds().indexOf(x.id)>=0?' checked':'')+'>'+esc(x.name)+'</label>'}).join('')+
       '<div id="fb2"></div><button class="btn pri" type="button" data-act="rem-copy" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:14px 0 8px">Copia la richiesta per Claude</button><button class="btn" type="button" data-act="rem-go" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:0 0 14px;color:var(--accent)">Passa a Claude</button>'+
       '<div class="lbl">Eventi da creare · '+esc(weekRange())+'</div>'+
@@ -6679,7 +6683,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function vRemQ(){
     return '<div class="sh"><h2>Vuoi impostare la sveglia?</h2><button class="x" type="button" data-act="close">Chiudi</button></div>'+
-      '<p class="hint">Posso preparare anche una sveglia per ogni giorno di lavoro, in base ai turni. Scegli <b>Sì</b> per decidere di quanto anticiparla e per quale fascia; con <b>No</b> crei solo gli eventi del Calendario.</p>'+
+      ''+
       '<div class="row2"><button class="btn" type="button" data-act="al-no">No</button><button class="btn pri" type="button" data-act="al-yes">Sì</button></div>';
   }
   function vRemSv(){
@@ -6688,7 +6692,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       ALM_MIN.map(function(m){return '<button type="button" data-act="al-min" data-m="'+m+'" aria-pressed="'+(alarmSel.min===m)+'">'+hm(m)+'</button>'}).join('')+'</div>'+
       '<div class="lbl">Per quale fascia</div><div class="alchips">'+
       [['mat','Mattina'],['pom','Pomeriggio'],['both','Entrambi']].map(function(x){return '<button type="button" data-act="al-part" data-p="'+x[0]+'" aria-pressed="'+(alarmSel.part===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
-      '<p class="hint">La sveglia suona '+hm(alarmSel.min).replace(':',' h ')+' min prima dell’inizio del lavoro in quella fascia.</p>'+
+      
       '<button class="btn pri" type="button" data-act="al-go" style="width:100%">Continua</button>';
     return h;
   }
@@ -7429,7 +7433,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <div id="sec-minsrow" hidden class="sec-mr"><label for="sec-mins">Richiedi di nuovo l’accesso dopo</label>
       <select id="sec-mins"><option value="1">1 minuto</option><option value="2">2 minuti</option><option value="5">5 minuti</option><option value="10">10 minuti</option><option value="15">15 minuti</option></select></div>
     <p id="sec-msg" role="status"></p>
-    <p class="mn-hint">Il blocco protegge l’app da chi prende il tuo telefono, ma non cifra i dati: il backup su file non è protetto da PIN.</p>
+    
     <button type="button" class="act-b act-keep" id="sec-set">Imposta</button>
   </div>
   <div class="act-box" id="mn-conf" hidden>
@@ -7441,7 +7445,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   <div class="act-box" id="mn-busy" hidden><h2>Azzeramento in corso…</h2></div>
   <div class="act-box" id="mn-bk" hidden>
     <h2>Ripristina da backup</h2>
-    <p id="bk-info">Il backup automatico viene fatto ogni settimana.</p>
+    
     <div id="bk-list" style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto"></div>
     <button type="button" class="act-b" id="bk-now">Crea un backup adesso</button>
     <button type="button" class="act-b" id="bk-back">Indietro</button>
