@@ -514,6 +514,7 @@
   </header>
 
 
+  <p class="ciao" id="ciao" hidden style="margin:2px 4px -16px;font-size:26px;font-weight:700;font-style:italic;letter-spacing:-.01em"></p>
   <nav class="apps" aria-label="App">
     <div class="app wide hd collapsed" id="home-day" role="button" tabindex="0" aria-expanded="false" aria-label="Mostra o nascondi i turni" style="cursor:pointer">
       <div class="hd-top">
@@ -2169,8 +2170,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var custom = [];          /* {id, label, url, img, createdAt} */
   var icons = {};           /* immagini dei tasti fissi: {d0: dataUrl, ...} */
   var db = null;            /* null = salvataggio solo su questo dispositivo */
-  var armedId = null;
-  var pickTarget = null;
 
   function icon(paths, cls) {
     var s = document.createElementNS(NS, 'svg');
@@ -2191,8 +2190,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   var GLOBE = ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M3 12h18', 'M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z'];
   var OUT = ['M7 17L17 7', 'M8 7h9v9'];
-  var TRASH = ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6M14 11v6'];
-  var PIC = ['M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M4 16l4.5-4.5 3.5 3.5 3-3L20 17', 'M15.5 8.5h.01'];
 
   function host(u) {
     try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; }
@@ -3669,7 +3666,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   var nf = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
   var fmtLong = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  var fmtMonth = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' });
   var fmtMonthName = new Intl.DateTimeFormat('it-IT', { month: 'long' });
   var fmtShort = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -4549,7 +4545,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var MONTHS=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
   var KEY='turni-settimanali-v3',K2='turni-settimanali-v2',K1='turni-settimanali-v1';
   var ROL=[1,2,3,4,7];
-  var I_PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
   var storageOK=true;
   try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){storageOK=false}
 
@@ -5055,17 +5050,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var sh=S.shifts.find(function(x){return x.id===sid});if(!isHotShift(sh))return false;
     return S.people.some(function(q){var c=S.cells[q.id+'|'+d];return q.id!==pid&&q.sex==='F'&&c&&c.s===sid});
   }
-  function hotViol(d){
-    if(!HOT[d])return 0;
-    var seen={},n=0;
-    S.people.forEach(function(p){
-      if(p.sex!=='F')return;
-      var c=S.cells[p.id+'|'+d];if(!c)return;
-      var sh=S.shifts.find(function(x){return x.id===c.s});if(!isHotShift(sh))return;
-      seen[c.s]=(seen[c.s]||0)+1;if(seen[c.s]===2)n++;
-    });
-    return n;
-  }
   /* Hot: con almeno due donne in squadra, evitare i momenti con una sola donna al lavoro (o nessuna) */
   function presentFn(p,d){
     var c=S.cells[p.id+'|'+d],all=function(){return true};
@@ -5474,13 +5458,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(hn&&!/festiv/i.test(sh.name||''))parts.push('è festivo: '+hn);
       if(l.length&&/ferie|riposo|rol|recuper/i.test(sh.name||''))parts.push(l.join(' · '));
       if(parts.length)toast('Attenzione, '+DAYFULL[d]+' '+dayText(d)+': '+parts.join(' · '),6500);
-    }catch(e){}
-  }
-  function spNotify(sh,d){
-    try{
-      if(!sh||!/ferie|riposo|rol|recuper/i.test(sh.name||''))return;
-      var l=spDay(d);if(!l.length)return;
-      toast('Attenzione, '+DAYFULL[d]+' '+dayText(d)+': '+l.join(' · '),6500);
     }catch(e){}
   }
   function renderAll(){spAuto();renderTop();renderPills();renderDay();renderSum()}
@@ -6080,7 +6057,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }
   }catch(e){}
   var MAN=!(window.claude&&window.claude.use);
-  function blobB64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]||'')};r.onerror=rej;r.readAsDataURL(b)})}
   var imp={files:[],urls:[],busy:false,raw:null,err:'',gray:null,ctl:null};
   var IMPORT_PROMPT=[
     'Le immagini mostrano uno o più fogli Excel stampati con i turni di lavoro settimanali di un negozio.',
@@ -6488,10 +6464,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
 
   /* ---------- Promemoria serali ---------- */
-  function hoursText(){
-    var H=S.hours;
-    return H.mode==='split'?fmt(H.sm)+'–'+fmt(H.bsm)+' / '+fmt(H.bem)+'–'+fmt(H.em):fmt(H.sm)+'–'+fmt(H.em);
-  }
   function remSelIds(){
     var ids=S.remSel;
     if(!ids)ids=S.remPerson==='all'?S.people.map(function(p){return p.id}):(S.remPerson?[S.remPerson]:[]);
@@ -6974,7 +6946,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
 
   function holOf(d){try{return window.__holName?window.__holName(iso(dayDate(d))):''}catch(e){return ''}}
-  function holNotify(d){var n=holOf(d);if(n)toast('Attenzione, '+DAYFULL[d]+' '+dayText(d)+' è festivo: '+n,5500)}
   function fnlShift(){
     var f=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+non\s+lavorato$/i.test(s.name)});
     if(!f){f={id:'s'+uid(),name:'Festivo non lavorato',kind:'sec',norep:true};S.shifts.push(f)}
@@ -8000,9 +7971,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     entry = ''; tries = 0;
     try { var a = document.activeElement; if (a && a.blur) a.blur(); } catch (e) {}
     lock.hidden = false; pad.hidden = !cfg.pin; dots.hidden = !cfg.pin; faceB.hidden = !cfg.face;
-    msg.textContent = cfg.pin && cfg.face ? 'Usa Face ID o inserisci il PIN.' : (cfg.pin ? 'Inserisci il PIN.' : 'Usa Face ID per entrare.');
+    var un = ''; try { un = localStorage.getItem('user-name') || ''; } catch (e) {}
+    msg.textContent = (un ? 'Ciao ' + un + '. ' : '') + (cfg.pin && cfg.face ? 'Usa Face ID o inserisci il PIN.' : (cfg.pin ? 'Inserisci il PIN.' : 'Usa Face ID per entrare.'));
     help.hidden = true; drawDots();
-    if (cfg.face && why !== 'noauto') setTimeout(tryFace, 250);
+    if (cfg.face && why !== 'noauto' && !faceP) setTimeout(tryFace, 250);
   }
   function unlock() { lock.hidden = true; entry = ''; tries = 0; touchAct(); saveAct(); mark(); }
   function mark() { try { sessionStorage.setItem('sec-s', '1'); } catch (e) {} }
@@ -8023,8 +7995,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       }, function () { busy = false; entry = ''; drawDots(); msg.textContent = 'Errore. Riprova.'; });
     }
   }
+  var faceP = null;
   function tryFace() {
+    if (faceP) return faceP;   /* una sola richiesta alla volta: evita il doppio Face ID */
     if (!cfg.face || lock.hidden) return Promise.resolve(false);
+    faceP = tryFace2().then(function (r) { faceP = null; return r; }, function () { faceP = null; return false; });
+    return faceP;
+  }
+  function tryFace2() {
     if (!(navigator.credentials && window.PublicKeyCredential)) { help.hidden = false; help.textContent = 'Face ID non è disponibile qui.'; return Promise.resolve(false); }
     return navigator.credentials.get({ publicKey: { challenge: rnd(32), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: unb64(cfg.face.id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } })
       .then(function () { unlock(); return true; }, function (e) {
@@ -8077,6 +8055,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       cfg.pin = { s: salt, h: h, n: a.length }; persist(); mark(); pinForm.hidden = true; refresh(); touchAct(); saveAct(); say('PIN attivato. Verrà richiesto a ogni accesso.');
     }, function () { say('Non riesco a salvare il PIN su questo dispositivo.', true); });
   });
+  window.__secApi = {
+    hasPin: function () { return !!cfg.pin; },
+    setPin: function (pin) { var salt = hex(rnd(16)); return hashPin(pin, salt).then(function (h) { cfg.pin = { s: salt, h: h, n: pin.length }; persist(); mark(); touchAct(); saveAct(); }); },
+    faceOk: function () { if (!(window.PublicKeyCredential && navigator.credentials && location.protocol === 'https:' && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)) return Promise.resolve(false); return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }); },
+    enrollFace: function () { return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Turni', id: location.hostname }, user: { id: rnd(16), name: 'utente', displayName: 'Utente' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } }).then(function (cred) { cfg.face = { id: b64(cred.rawId) }; persist(); mark(); touchAct(); saveAct(); }); },
+    lock: function () { showLock(); }
+  };
   sFace.addEventListener('change', function () {
     if (!sFace.checked) { cfg.face = null; persist(); refresh(); say('Face ID disattivato.'); return; }
     sFace.checked = false;
@@ -8128,6 +8113,55 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   setTimeout(function () { tryShow(0); }, 900);
 })();
+</script>
+<script>
+/* Accesso: nome utente + PIN (+ Face ID). Il blocco a ogni accesso lo fa il modulo Sicurezza. */
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var KN = 'user-name';
+  function gname() { try { return localStorage.getItem(KN) || ''; } catch (e) { return ''; } }
+  function ciao() { var e = $('ciao'); if (!e) return; var n = gname(); e.textContent = n ? 'Ciao ' + n : ''; e.hidden = !n; }
+  window.__refreshCiao = ciao;
+  ciao(); window.addEventListener('storage', ciao);
+  var A = window.__secApi;
+  if (!A || window.__NO_USER_SETUP) return;
+  var preset = window.__PRESET_USER || '';
+  if (preset && !gname()) { try { localStorage.setItem(KN, preset); } catch (e) {} ciao(); }
+  var needName = !preset && !gname(), needPin = !A.hasPin();
+  if (!needName && !needPin) return;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var ov = document.createElement('div'); ov.id = 'acc-setup'; ov.className = 'act-ov'; ov.style.zIndex = '100000'; ov.style.background = 'var(--bg)';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  var nm = gname() || preset;
+  ov.innerHTML = '<div class="act-box"><h2>' + (needPin ? 'Crea il tuo accesso' : 'Come ti chiami?') + '</h2>' +
+    '<p>' + (needPin ? (preset ? 'Ciao ' + esc(preset) + ', scegli un PIN di 4–6 cifre. Ti verrà chiesto a ogni accesso.' : 'Scegli un nome utente e un PIN di 4–6 cifre. Il PIN ti verrà chiesto a ogni accesso.') : 'Scrivi il nome da mostrare nella Home.') + '</p>' +
+    '<div class="sec-pf">' + (preset ? '' : '<input id="as-n" type="text" autocomplete="username" autocapitalize="words" placeholder="Nome utente" value="' + esc(nm) + '">') +
+    (needPin ? '<input id="as-p1" type="password" inputmode="numeric" autocomplete="new-password" placeholder="PIN" maxlength="6"><input id="as-p2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Ripeti il PIN" maxlength="6">' : '') + '</div>' +
+    '<label id="as-fl" hidden style="display:none;align-items:center;gap:10px;margin:4px 0"><input type="checkbox" id="as-f"> <span>Attiva anche Face ID</span></label>' +
+    '<p class="slv-m" id="as-m" role="status" style="min-height:18px"></p><button type="button" class="act-b act-keep" id="as-ok">Continua</button></div>';
+  document.body.appendChild(ov);
+  var q = function (i) { return ov.querySelector('#' + i); };
+  function say(t) { var m = q('as-m'); m.textContent = t || ''; m.style.color = t ? 'var(--danger, #e5484d)' : ''; }
+  ['as-p1', 'as-p2'].forEach(function (id) { var e = q(id); if (e) e.addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); }); });
+  if (needPin && A.faceOk) A.faceOk().then(function (ok) { if (ok) { var l = q('as-fl'); l.hidden = false; l.style.display = 'flex'; } }, function () {});
+  q('as-ok').addEventListener('click', function () {
+    var n = preset || (q('as-n') ? q('as-n').value.trim() : gname());
+    if (!n) return say('Scrivi il nome utente.');
+    var p1 = '', p2 = '';
+    if (needPin) {
+      p1 = q('as-p1').value; p2 = q('as-p2').value;
+      if (!/^\d{4,6}$/.test(p1)) return say('Il PIN deve avere da 4 a 6 cifre.');
+      if (p1 !== p2) return say('I due PIN non coincidono.');
+    }
+    var btn = q('as-ok'); btn.disabled = true;
+    try { localStorage.setItem(KN, n); } catch (e) {}
+    var p = needPin ? A.setPin(p1) : Promise.resolve();
+    p.then(function () {
+      if (needPin && q('as-f') && q('as-f').checked) return A.enrollFace().catch(function () {});
+    }).then(function () { ov.remove(); ciao(); }, function () { btn.disabled = false; say('Non riesco a salvare l’accesso su questo dispositivo.'); });
+  });
+})();
+
 </script>
 
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
