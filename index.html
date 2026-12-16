@@ -8120,14 +8120,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var $ = function (i) { return document.getElementById(i); };
   var KN = 'user-name';
   function gname() { try { return localStorage.getItem(KN) || ''; } catch (e) { return ''; } }
-  function ciao() { var e = $('ciao'); if (!e) return; var n = gname(); e.textContent = ''; if (n) { e.appendChild(document.createTextNode('Buongiorno ')); var b = document.createElement('b'); b.style.fontWeight = '400'; b.style.fontSize = '1.2em'; b.textContent = n; e.appendChild(b); } e.hidden = !n; var nb = $('mn-name-b'); if (nb) nb.textContent = 'Nome utente: ' + (n || '—'); }
+  function ciao() { var e = $('ciao'); if (!e) return; var n = gname(); e.textContent = ''; if (n) { e.appendChild(document.createTextNode('Buongiorno ')); var b = document.createElement('b'); b.style.fontWeight = '400'; b.style.fontSize = '1.2em'; b.textContent = n; e.appendChild(b); } e.hidden = !n; var nb = $('mn-name-b'); if (nb) nb.textContent = n || '—'; }
   window.__refreshCiao = ciao;
   ciao(); window.addEventListener('storage', ciao);
   /* menu: cambia il nome utente */
   if (!window.__NO_USER_SETUP) (function () {
     var mn = $('mn-main'), h = $('mn-h'); if (!mn || !h) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'act-b mn-i'; b.id = 'mn-name-b';
-    function lab() { b.textContent = 'Nome utente: ' + (gname() || '—'); }
+    function lab() { b.textContent = gname() || '—'; }
     lab(); mn.insertBefore(b, h.nextSibling);
     b.addEventListener('click', function () {
       var ov = document.createElement('div'); ov.className = 'act-ov'; ov.style.zIndex = '100000';
@@ -8146,7 +8146,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   if (!A || window.__NO_USER_SETUP) return;
   var preset = window.__PRESET_USER || '';
   if (preset && !gname()) { try { localStorage.setItem(KN, preset); } catch (e) {} ciao(); }
-  var needName = !preset && !gname(), needPin = !A.hasPin();
+  /* la creazione del PIN si chiede una sola volta: se poi lo disattivi dal menu Sicurezza, l'app si apre senza */
+  var KD = 'acc-setup-v1', done = false;
+  try { done = localStorage.getItem(KD) === '1'; if (!done && A.hasPin()) { localStorage.setItem(KD, '1'); done = true; } } catch (e) {}
+  var needName = !preset && !gname(), needPin = !A.hasPin() && !done;
   if (!needName && !needPin) return;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var ov = document.createElement('div'); ov.id = 'acc-setup'; ov.className = 'act-ov'; ov.style.zIndex = '100000'; ov.style.background = 'var(--bg)';
@@ -8176,6 +8179,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     try { localStorage.setItem(KN, n); } catch (e) {}
     var p = needPin ? A.setPin(p1) : Promise.resolve();
     p.then(function () {
+      try { localStorage.setItem(KD, '1'); } catch (e) {}
       if (needPin && q('as-f') && q('as-f').checked) return A.enrollFace().catch(function () {});
     }).then(function () { ov.remove(); ciao(); }, function () { btn.disabled = false; say('Non riesco a salvare l’accesso su questo dispositivo.'); });
   });
