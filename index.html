@@ -514,7 +514,7 @@
   </header>
 
 
-  <p class="ciao" id="ciao" hidden style="margin:2px 4px -16px;font-size:26px;font-weight:700;font-style:italic;letter-spacing:-.01em"></p>
+  <p class="ciao" id="ciao" hidden style="margin:2px 4px -16px;font-size:20px;font-weight:400;font-style:italic;letter-spacing:-.01em"></p>
   <nav class="apps" aria-label="App">
     <div class="app wide hd collapsed" id="home-day" role="button" tabindex="0" aria-expanded="false" aria-label="Mostra o nascondi i turni" style="cursor:pointer">
       <div class="hd-top">
@@ -8120,9 +8120,28 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var $ = function (i) { return document.getElementById(i); };
   var KN = 'user-name';
   function gname() { try { return localStorage.getItem(KN) || ''; } catch (e) { return ''; } }
-  function ciao() { var e = $('ciao'); if (!e) return; var n = gname(); e.textContent = n ? 'Ciao ' + n : ''; e.hidden = !n; }
+  function ciao() { var e = $('ciao'); if (!e) return; var n = gname(); e.textContent = ''; if (n) { e.appendChild(document.createTextNode('Buongiorno ')); var b = document.createElement('b'); b.style.fontWeight = '400'; b.style.fontSize = '1.2em'; b.textContent = n; e.appendChild(b); } e.hidden = !n; var nb = $('mn-name-b'); if (nb) nb.textContent = 'Nome utente: ' + (n || '—'); }
   window.__refreshCiao = ciao;
   ciao(); window.addEventListener('storage', ciao);
+  /* menu: cambia il nome utente */
+  if (!window.__NO_USER_SETUP) (function () {
+    var mn = $('mn-main'), h = $('mn-h'); if (!mn || !h) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'act-b mn-i'; b.id = 'mn-name-b';
+    function lab() { b.textContent = 'Nome utente: ' + (gname() || '—'); }
+    lab(); mn.insertBefore(b, h.nextSibling);
+    b.addEventListener('click', function () {
+      var ov = document.createElement('div'); ov.className = 'act-ov'; ov.style.zIndex = '100000';
+      ov.innerHTML = '<div class="act-box"><h2>Nome utente</h2><div class="sec-pf"><input type="text" id="nm-i" autocapitalize="words" autocomplete="off" placeholder="Nome utente"></div><p class="slv-m" id="nm-m" style="min-height:18px"></p><button type="button" class="act-b act-keep" id="nm-ok">Salva</button><button type="button" class="act-b" id="nm-no">Annulla</button></div>';
+      document.body.appendChild(ov);
+      var i = ov.querySelector('#nm-i'); i.value = gname(); i.focus(); i.select();
+      ov.querySelector('#nm-no').onclick = function () { ov.remove(); };
+      ov.querySelector('#nm-ok').onclick = function () {
+        var v = i.value.trim(); if (!v) { ov.querySelector('#nm-m').textContent = 'Scrivi un nome.'; return; }
+        try { localStorage.setItem(KN, v); } catch (e) {}
+        ciao(); lab(); ov.remove();
+      };
+    });
+  })();
   var A = window.__secApi;
   if (!A || window.__NO_USER_SETUP) return;
   var preset = window.__PRESET_USER || '';
