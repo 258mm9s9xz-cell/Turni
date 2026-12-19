@@ -1248,6 +1248,7 @@ tr.band td{padding:0;background:var(--band)}
 .sc.yel{background:var(--yellow);color:var(--ink)}
 .sum tr.hl .sc{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .sheet::after{content:"";display:block;flex:none;height:var(--bk-pad,0px)}
+.sheet .x[data-act="close"]{display:none}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(3,8,16,.66);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:640px;max-height:88%;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;background:var(--panel);border:1.5px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;
   padding-top:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));
@@ -5555,7 +5556,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var h='<div class="sh"><h2>'+esc(p.name)+' · '+DAYFULL[d]+' '+dayText(d)+'</h2><button class="x" type="button" data-act="close">Chiudi</button></div>'+
       '';
     var opts='';
-    S.shifts.filter(function(s){return s.kind==='main'&&rowIndexOfTime(smin(s))===r}).sort(byTime).forEach(function(s){
+    S.shifts.filter(function(s){return s.kind==='main'&&(ctx.all?rowIndexOfTime(smin(s))>=0:rowIndexOfTime(smin(s))===r)}).sort(byTime).forEach(function(s){
       var holder=s.single?S.people.find(function(q){var qc=S.cells[q.id+'|'+d];return q.id!==p.id&&qc&&qc.s===s.id}):null;
       opts+='<button class="item opt'+(cur&&cur.s===s.id?' sel':'')+'" type="button" data-act="pickm" data-s="'+s.id+'"'+(holder?' disabled':'')+'>'+sw(s)+'<span class="tx"><b>'+fmt(smin(s))+'</b><span class="sub">'+(holder?'Già assegnato a '+esc(holder.name)+' (una persona al giorno)':esc(s.name))+'</span></span></button>';
     });
@@ -6575,7 +6576,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   $('#tbl').addEventListener('click',function(e){
     var t=e.target.closest('button');if(!t)return;
     if(t.id==='empty-add'){openSheet('personale');return}
-    if(t.dataset.hl){hl=hl===t.dataset.hl?null:t.dataset.hl;renderDay();renderSum();return}
+    if(t.dataset.hl){
+      if(hl===t.dataset.hl){hl=null;renderDay();renderSum();return}
+      hl=t.dataset.hl;renderDay();renderSum();
+      var fr=-1;getRows().forEach(function(rw,k){if(fr<0&&rw)fr=k});
+      if(fr>=0)openSheet('cell',{p:hl,d:day,r:fr,all:true});
+      return}
     if(t.dataset.pen){openSheet('rename',{p:t.dataset.pen});return}
     if(t.dataset.del){var id=t.dataset.del;arm(t,function(){deletePerson(id)},'Sicuro?');return}
     if(t.dataset.p&&t.dataset.r!==undefined){openSheet('cell',{p:t.dataset.p,d:day,r:Number(t.dataset.r)})}
