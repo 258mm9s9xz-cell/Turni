@@ -879,6 +879,10 @@ img{max-width:100%}
     background: transparent; border: 1.5px solid var(--chip-line);
   }
   .ghost:disabled { opacity: .5; cursor: default; }
+  .ghost.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .ripBtns { display: flex; gap: 10px; margin-top: 12px; }
+  .ripBtns .ghost { flex: 1; }
+  #ripArr .field { margin-top: 12px; }
   input, select { width: 100%; height: 46px; padding: 0 12px; border: 1.5px solid var(--chip-line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; min-width: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip.act { border-color: var(--accent); color: var(--fg); }
@@ -1088,6 +1092,11 @@ img{max-width:100%}
     <p class="muted" id="sumWho"></p>
     <div class="tbl"><table class="ledger" id="ledger"></table></div>
     <p class="hint" id="sumHint"></p>
+  </section>
+
+  <section class="ledger-wrap" aria-labelledby="ripTitle">
+    <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><h2 id="ripTitle">Riposo non goduto</h2></div>
+    <div class="result" id="ripArr"></div>
   </section>
 
   <section class="ledger-wrap" id="allWrap" hidden aria-labelledby="allTitle">
@@ -3342,14 +3351,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         var l = cleanDay(days[k], ids);
         if (l) prof.days[k] = l;
       });
+      var ra0 = parseFloat(p.ripAdj); if (isFinite(ra0) && ra0 >= -500 && ra0 <= 500) prof.ripAdj = ra0;
       if (p.auto && typeof p.auto === 'object') {
         prof.auto = {};
         Object.keys(p.auto).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof p.auto[k] === 'string') prof.auto[k] = p.auto[k]; });
-      }
-      if (p.pay && typeof p.pay === 'object') {
-        prof.pay = {};
-        ['rate', 'fixed', 'add', 'other'].forEach(function (k) { var v = parseFloat(p.pay[k]); if (isFinite(v) && v >= 0 && v < 100000) prof.pay[k] = v; });
-        prof.pay.perm = !!p.pay.perm;
       }
       out.profiles.push(prof);
     });
@@ -3683,8 +3688,94 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }).join('');
   }
 
+  /* Riposo da 4 ore non preso. Per ogni settimana: se nei Turni era previsto un riposo (giorno già passato) e nel registro ce ne sono
+     meno, la differenza va in arretrato (anche se hai modificato il giorno a mano); se non era previsto nessun riposo, la settimana è
+     conclusa, ha almeno 3 giorni di lavoro e non ne ha, si accumula 1. Un riposo in più del previsto ne consuma uno. Mai sotto zero. */
+  function adjOf(p) {
+    if (p.ripAdj !== undefined && p.ripAdj !== null) return Number(p.ripAdj) || 0;
+    return /^filippo\b/.test(nameKey(p.name)) ? 4 : 0;   /* +4 h iniziali di Filippo, finché non li modifichi a mano */
+  }
+  var ripEdit = false;
+  function ripArretrato(p) {
+    if (!p || !p.days) return null;
+    var adj = adjOf(p), rec = 0;
+    var recIds = {}; state.custom.forEach(function (c) { if (/recuper/i.test(c.name || '')) recIds[c.id] = 1; });
+    Object.keys(p.days).forEach(function (k) {
+      (p.days[k] || []).forEach(function (it) { if (recIds[it.type]) rec += Number(it.hours) || Number(p.hours) || 8; });
+    });
+    if ((Number(p.hours) || 8) <= 4) { var r0 = Math.max(0, adj - rec); return { n: 0, hrs: adj, rec: rec, res: r0 }; }
+    var wk = {}, today = todayKey();
+    function mon(k) {
+      var pr = k.split('-').map(Number), d = new Date(pr[0], pr[1] - 1, pr[2]);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      var mk = keyOf(d); return wk[mk] || (wk[mk] = { w: 0, r: 0, pl: 0 });
+    }
+    Object.keys(p.days).forEach(function (k) {
+      var o = mon(k);
+      (p.days[k] || []).forEach(function (it) { if (it.type === 'lavoro') o.w++; if (it.type === 'riposo') o.r++; });
+    });
+    Object.keys(p.auto || {}).forEach(function (k) {
+      /* oggi e giorni futuri contano solo se li hai già cambiati tu */
+      if (k >= today && p.days[k] && JSON.stringify(p.days[k]) === p.auto[k]) return;
+      var it; try { it = JSON.parse(p.auto[k]); } catch (e) { return; }
+      var c = (it || []).filter(function (x) { return x && x.type === 'riposo'; }).length;
+      if (c) mon(k).pl += c;
+    });
+    var t = new Date(); t.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+    var cur = keyOf(t), bal = 0;
+    Object.keys(wk).sort().forEach(function (mk) {
+      var o = wk[mk], miss = 0, extra = 0;
+      if (o.pl > 0) { miss = Math.max(0, o.pl - o.r); extra = Math.max(0, o.r - o.pl); }
+      else if (mk < cur && o.w >= 3 && o.r === 0) miss = 1;
+      else if (o.r > 1) extra = o.r - 1;
+      bal = Math.max(0, bal + miss - extra);
+    });
+    var tot = bal * 4 + adj;
+    return { n: bal, hrs: tot, rec: rec, res: Math.max(0, tot - rec) };
+  }
+  function ripMig() {}
+  window.__ripAvail = function (name) {
+    ripMig();
+    var k = nameKey(name), pr = null;
+    state.profiles.forEach(function (x) { if (nameKey(x.name) === k) pr = x; });
+    var r = pr ? ripArretrato(pr) : null;
+    return r ? r.res : 0;
+  };
+  function renderRipArr() {
+    var el = $('ripArr'); if (!el) return;
+    if (ripEdit && el.querySelector('input')) return;
+    var p = P(), r = ripArretrato(p);
+    if (ripEdit) {
+      var auto = r ? r.hrs - adjOf(p) : 0;
+      el.innerHTML = '<div class="result-row"><span class="muted">Calcolato dall’app</span><b>' + n(auto) + ' h</b></div>' +
+        '<div class="field"><label for="ripAdjIn">Rettifica manuale (ore, anche negativa)</label>' +
+        '<input id="ripAdjIn" type="number" inputmode="decimal" step="0.5" min="-500" max="500" value="' + adjOf(p) + '"></div>' +
+        '<div class="ripBtns"><button type="button" class="ghost" id="ripAdjNo">Annulla</button><button type="button" class="ghost pri" id="ripAdjOk">Salva</button></div>';
+      return;
+    }
+    var hint = '<div class="result-row"><span class="muted" style="font-size:12px">Tocca per inserire le ore a mano</span></div>';
+    if (!r) { el.innerHTML = '<div class="result-row"><span class="muted">Riposo non goduto</span><b>–</b></div>' + hint; return; }
+    el.innerHTML = '<div class="result-row"><span class="muted">Non goduto</span><b>' + n(r.hrs) + ' h</b></div>' +
+      '<div class="result-row"><span class="muted">Recuperato</span><b>' + n(r.rec) + ' h</b></div>' +
+      '<div class="result-row"><span class="muted">Da recuperare</span><b>' + n(r.res) + ' h</b></div>' + hint;
+  }
+  (function () {
+    var el = $('ripArr'); if (!el) return;
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (t.closest && t.closest('#ripAdjOk')) {
+        var v = parseFloat(String($('ripAdjIn').value).replace(',', '.'));
+        if (isFinite(v) && v >= -500 && v <= 500) { P().ripAdj = Math.round(v * 100) / 100; ripEdit = false; commit(); }
+        return;
+      }
+      if (t.closest && t.closest('#ripAdjNo')) { ripEdit = false; renderRipArr(); return; }
+      if (!ripEdit) { ripEdit = true; renderRipArr(); var i = $('ripAdjIn'); if (i) i.focus(); }
+    });
+  })();
+
   function renderAll(focusSel) {
-    renderLegend(); renderDay(focusSel); renderCalendar(); renderSummary();
+    renderLegend(); renderDay(focusSel); renderCalendar(); renderSummary(); renderRipArr();
   }
 
   function commit(focusSel) {
@@ -3724,7 +3815,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var p = P(), items = p.days[sel] || null;
     if (b.dataset.tperson) {
       var nm = cleanName(b.dataset.tperson);
-      if (!canAutoWrite() || !nm || nameTaken(nm, null) || state.profiles.length >= MAX_PROFILES) { return; }
+      if (window.__SLAVE || !canAutoWrite() || !nm || nameTaken(nm, null) || state.profiles.length >= MAX_PROFILES) { return; }
       var np = newProfile(nm, null, p.hours, p.schedule);
       state.profiles.push(np);
       setActive(np.id); whoOpen = false;
@@ -4025,7 +4116,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* attivo da Ferie e Permessi ma senza profilo: lo creo; se disattivo quello in vista passo a un altro attivo */
   function onActiveChange() {
     var A = window.__attivi, changed = false;
-    if (!canAutoWrite()) { renderAll(); return; }
+    if (!canAutoWrite() || window.__SLAVE) { renderAll(); return; }
     A.list().forEach(function (nm) {
       var has = state.profiles.some(function (pr) { return nameKey(pr.name) === nameKey(nm); });
       var TS = null; try { TS = window.__turniState && window.__turniState(); } catch (e) {}
@@ -5369,6 +5460,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(osh&&osh.kind==='sec'&&osh.assoc){nc.x={s:old.s,m:true};if(old.h)nc.x.h=old.h;if(old.r!==undefined)nc.x.r=old.r}
     else if(osh&&(osh.kind==='main'||osh.kind==='work')&&old.x){var xs=S.shifts.find(function(y){return y.id===old.x.s});if(xs&&xs.assoc)nc.x=old.x}
     return nc;
+  }
+  function recOk(sh,pid,h){
+    if(!sh||!/recuper/i.test(sh.name||'')||typeof window.__ripAvail!=='function')return true;
+    var pp=S.people.find(function(x){return x.id===pid});if(!pp)return true;
+    var a=window.__ripAvail(pp.name);
+    if(a<=0){toast('Nessun riposo non goduto da recuperare');return false}
+    if(h>a){toast('Puoi recuperare al massimo '+a+' h');return false}
+    return true;
   }
   function afterSec(sh,cell){
     notifyDay(sh,ctx.d);
@@ -6785,11 +6884,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         }catch(err){fallback()}
         break}
       case 'pickw':
+        if(!recOk(S.shifts.find(function(x){return x.id===b.dataset.s})||{},ctx.p,1))break;
         S.cells[ctx.p+'|'+ctx.d]=keepAssoc({s:b.dataset.s,m:true});commit();notifyDay(S.shifts.find(function(x){return x.id===b.dataset.s}),ctx.d);closeAlert();break;
       case 'pickm':
+        if(!recOk(S.shifts.find(function(x){return x.id===b.dataset.s})||{},ctx.p,1))break;
         S.cells[ctx.p+'|'+ctx.d]=keepAssoc({s:b.dataset.s,m:true});commit();notifyDay(S.shifts.find(function(x){return x.id===b.dataset.s}),ctx.d);closeAlert();break;
       case 'picks':{
         var sh=S.shifts.find(function(x){return x.id===b.dataset.s});if(!sh)break;
+        if(!recOk(sh,ctx.p,sh.ask?1:(sh.fix||1)))break;
         if(sh.ask){ctx.s=sh.id;view='rol';renderSheet();break}
         if(sh.fix){
           var rr=[];getRows().forEach(function(r,k){if(r)rr.push(k)});
@@ -6798,6 +6900,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         }
         afterSec(sh,{s:sh.id,m:true});break}
       case 'rol':
+        if(!recOk(S.shifts.find(function(x){return x.id===ctx.s})||{},ctx.p,Number(b.dataset.h)||1))break;
         afterSec(S.shifts.find(function(x){return x.id===ctx.s})||{},{s:ctx.s,h:Number(b.dataset.h),m:true,r:ctx.r});break;
       case 'pickclear':{
         var kc=ctx.p+'|'+ctx.d,cu=S.cells[kc];
