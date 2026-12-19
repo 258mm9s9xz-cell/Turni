@@ -5204,6 +5204,21 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
 
   var DL=null;
+  /* senza l'ambiente Claude (PWA, Safari): condivisione di sistema (Salva su File/Foto) oppure download diretto */
+  var DLFB={save:function(o){
+    var blob=o.data,name=o.filename;
+    function anchor(){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000)}
+    var file=null;try{file=new File([blob],name,{type:blob.type||'application/octet-stream'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.share){
+      var ok=false;try{ok=navigator.canShare({files:[file]})}catch(e){}
+      if(ok)return navigator.share({files:[file],title:name}).catch(function(e){
+        if(e&&e.name==='AbortError')throw {code:'declined'};
+        anchor();
+      });
+    }
+    anchor();return Promise.resolve();
+  }};
+  if(!(window.claude&&window.claude.use))DL=DLFB;
   try{
     if(window.claude&&window.claude.use){window.claude.use('downloads').then(function(d){DL=d;if(view==='stampa')renderSheet()},function(){})}
   }catch(e){}
