@@ -5171,8 +5171,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var days=printDays(),N=Math.max(S.people.length,1),R=days.length?days[0].rows.length:0,tRows=3+R,B=Math.max(1,Math.ceil(days.length/2));
     var PW=pt?210:297,PH=pt?297:210,M=10,gx=pt?6:8,gy=5;
     var colW=(PW-2*M-gx)/2;
-    var rowH=Math.min(pt?7:6,(PH-2*M-(B-1)*gy)/(B*tRows));
-    var tableH=rowH*tRows,totalH=B*tableH+(B-1)*gy,y0=(PH-totalH)/2;
+    /* come l'anteprima: tutto in un unico foglio, larghezza piena, partendo dall'alto */
+    var MV=60;   /* margine sopra e sotto: le righe non si allargano per riempire la pagina */
+    var rowH=Math.min(pt?6:5,(PH-2*MV-(B-1)*gy)/(B*tRows));
+    var tableH=rowH*tRows,y0=MV;
     var tw=Math.min(22,colW*0.2),pw=(colW-tw)/N;
     var fs=Math.min(9,rowH*1.85);
     doc.setLineWidth(0.2);doc.setDrawColor(0,0,0);
@@ -5205,19 +5207,23 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   var DL=null;
   /* senza l'ambiente Claude (PWA, Safari): condivisione di sistema (Salva su File/Foto) oppure download diretto */
-  var DLFB={save:function(o){
-    var blob=o.data,name=o.filename;
-    function anchor(){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000)}
-    var file=null;try{file=new File([blob],name,{type:blob.type||'application/octet-stream'})}catch(e){}
-    if(file&&navigator.canShare&&navigator.share){
-      var ok=false;try{ok=navigator.canShare({files:[file]})}catch(e){}
-      if(ok)return navigator.share({files:[file],title:name}).catch(function(e){
-        if(e&&e.name==='AbortError')throw {code:'declined'};
-        anchor();
-      });
-    }
-    anchor();return Promise.resolve();
-  }};
+  var DLP=null;
+  function dlAnchor(){var a=document.createElement('a'),u=URL.createObjectURL(DLP.blob);a.href=u;a.download=DLP.name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000)}
+  function dlShare(){
+    var file=null;try{file=new File([DLP.blob],DLP.name,{type:DLP.blob.type||'application/octet-stream'})}catch(e){}
+    var ok=false;try{ok=!!(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]}))}catch(e){}
+    if(!ok){dlAnchor();return}
+    navigator.share({files:[file],title:DLP.name}).catch(function(e){if(!(e&&e.name==='AbortError'))dlAnchor()});
+  }
+  /* senza l'ambiente Claude (PWA): prima un foglio nello stile dell'app, poi il salvataggio di sistema */
+  var DLFB={save:function(o){DLP={blob:o.data,name:o.filename};openSheet('dlready');return Promise.resolve()}};
+  function vDlReady(){
+    if(!DLP)return head('File pronto',false);
+    var kb=Math.max(1,Math.round(DLP.blob.size/1024));
+    return head('File pronto',false)+
+      '<p class="hint"><b>'+esc(DLP.name)+'</b><br>'+kb+' KB · tocca “Salva” e scegli dove metterlo (File, Foto, Condividi).</p>'+
+      '<div class="row2"><button class="btn" type="button" data-act="dl-dir">Scarica</button><button class="btn pri" type="button" data-act="dl-go">Salva</button></div>';
+  }
   if(!(window.claude&&window.claude.use))DL=DLFB;
   try{
     if(window.claude&&window.claude.use){window.claude.use('downloads').then(function(d){DL=d;if(view==='stampa')renderSheet()},function(){})}
@@ -5625,7 +5631,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var h=head('Stampa',!(ctx&&ctx.home))+
       ''+
       previewHtml()+
-      '<div class="orr"><label><input type="checkbox" id="por-l"'+(printPortrait()?'':' checked')+'> Orizzontale</label><label><input type="checkbox" id="por-p"'+(printPortrait()?' checked':'')+'> Verticale</label></div>'+
+      '<div class="lbl">Orientamento del foglio</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px">'+[['l','Orizzontale'],['p','Verticale']].map(function(o){var on=(printPortrait()?'p':'l')===o[0];return '<button class="chip'+(on?' on':'')+'" style="height:28px;min-height:0;padding:0 10px;font-size:12px" type="button" data-act="por" data-o="'+o[0]+'" aria-pressed="'+on+'">'+o[1]+'</button>'}).join('')+'</div>'+
       '<div class="row2"><button class="btn pri" type="button" data-act="dl-pdf"'+(DL?'':' disabled')+'>Scarica PDF</button><button class="btn" type="button" data-act="dl-xlsx"'+(DL?'':' disabled')+'>Scarica Excel</button></div>'+
       '<button class="btn" type="button" data-act="save-img"'+(DL?'':' disabled')+' style="width:100%;margin-top:8px;border-color:var(--accent);color:var(--accent)">Salva su Foto</button>'+
       '';
@@ -6527,7 +6533,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   dayScore=ctxWrap(dayScore,0);cellState=ctxWrap(cellState,1);runDay=ctxWrap(runDay,0);hotConflict=ctxWrap(hotConflict,2);
   presentFn=ctxWrap(presentFn,1);vOrario=ctxFixed(vOrario,0);
   function renderSheet(){
-    var fn={settimana:vSettimana,orario:vOrario,personale:vPersonale,newp:vNewP,rename:vRename,rensh:vRenShift,tkey:vTkey,repeat:vRepeat,turni:vTurni,track:vTrack,stampa:vStampa,fissa:vFissa,clear:vClear,cell:vCell,rol:vRol,holq:vHolq,daymode:vDayMode,crea:vCrea,import:vImport,promemoria:vPromemoria,remq:vRemQ,remsv:vRemSv}[view];
+    var fn={settimana:vSettimana,orario:vOrario,personale:vPersonale,newp:vNewP,rename:vRename,rensh:vRenShift,tkey:vTkey,repeat:vRepeat,turni:vTurni,track:vTrack,stampa:vStampa,fissa:vFissa,clear:vClear,cell:vCell,rol:vRol,holq:vHolq,dlready:vDlReady,daymode:vDayMode,crea:vCrea,import:vImport,promemoria:vPromemoria,remq:vRemQ,remsv:vRemSv}[view];
     if(!fn)return;
     $('#sheet').innerHTML=fn();
   }
@@ -6898,6 +6904,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
           else fallback();
         }catch(err){fallback()}
         break}
+      case 'dl-go':if(DLP)dlShare();break;
+      case 'dl-dir':if(DLP)dlAnchor();break;
+      case 'por':S.printOr=b.dataset.o==='p'?'p':'l';save();renderSheet();break;
       case 'pickw':
         if(!recOk(S.shifts.find(function(x){return x.id===b.dataset.s})||{},ctx.p,1))break;
         S.cells[ctx.p+'|'+ctx.d]=keepAssoc({s:b.dataset.s,m:true});commit();notifyDay(S.shifts.find(function(x){return x.id===b.dataset.s}),ctx.d);closeAlert();break;
