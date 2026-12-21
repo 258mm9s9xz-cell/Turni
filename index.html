@@ -5177,6 +5177,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var tableH=rowH*tRows,y0=MV;
     var tw=Math.min(22,colW*0.2),pw=(colW-tw)/N;
     var fs=Math.min(9,rowH*1.85);
+    var wdp=WD(),da=dayDate(wdp[0]),db=dayDate(wdp[wdp.length-1]);
+    function dl(d){return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()}
+    var ttl='Turni'+(S.activity?' ('+S.activity+')':'')+' dal '+dl(da)+' al '+dl(db);
+    doc.setFont('helvetica','bold');doc.setFontSize(pt?13:14);doc.setTextColor(0,0,0);
+    doc.text(ttl,PW/2,y0-8,{align:'center'});
     doc.setLineWidth(0.2);doc.setDrawColor(0,0,0);
     function box(x,y,w,h,g,txt,bold,size,light){
       doc.setFillColor(g,g,g);doc.rect(x,y,w,h,'FD');
@@ -5323,7 +5328,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var view=null,ctx=null,armedTimer=null;
   function openSheet(v,c){view=v;ctx=c||null;$('#ov').hidden=false;renderSheet()}
   function closeSheet(){var was=!$('#ov').hidden;$('#ov').hidden=true;view=null;ctx=null;if(was&&window.__turniClosed){try{setTimeout(window.__turniClosed,0)}catch(e){}}}
-  var MENUFAM={settimana:1,orario:1,personale:1,newp:1,turni:1,stampa:1,import:1,promemoria:1,rensh:1,track:1},BACKTO={newp:'personale',rensh:'turni',track:'turni'};
+  var MENUFAM={attivita:1,settimana:1,orario:1,personale:1,newp:1,turni:1,stampa:1,import:1,promemoria:1,rensh:1,track:1},BACKTO={newp:'personale',rensh:'turni',track:'turni'};
   function head(title,back){
     if(view)return '<div class="sh"><h2>'+title+'</h2></div>';
     return '<div class="sh">'+
@@ -5430,6 +5435,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return '<div class="sh"><h2>Nuovo dipendente</h2></div>'+
       '<div class="addrow"><input id="np" type="text" maxlength="30" placeholder="Nome del dipendente" autocomplete="off"><button class="btn pri" type="button" data-act="addp">Aggiungi</button></div>'+
       '<div class="pf"><label>Contratto<select id="npc">'+optsOf(CONTRACTS,'full')+'</select></label><label>Sesso<select id="nps">'+optsOf(SEXES,'')+'</select></label><label class="ck"><input type="checkbox" id="npk"><span>Chiavi</span></label><label class="ck"><input type="checkbox" id="nph"><span>No1</span></label></div>';
+  }
+  function vAttivita(){
+    return head('Attività',false)+'<p class="hint">Il nome compare in alto nel PDF dei turni: “Turni (nome attività) dal … al …”.</p>'+
+      '<div class="addrow"><input id="att-n" type="text" maxlength="40" placeholder="Es. Negozio centro" value="'+esc(S.activity||'')+'" autocomplete="off"><button class="btn pri" type="button" data-act="saveatt">Salva</button></div>';
   }
   function vRename(){
     var p=S.people.find(function(x){return x.id===ctx.p});if(!p)return head('Modifica nome',false);
@@ -6533,7 +6542,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   dayScore=ctxWrap(dayScore,0);cellState=ctxWrap(cellState,1);runDay=ctxWrap(runDay,0);hotConflict=ctxWrap(hotConflict,2);
   presentFn=ctxWrap(presentFn,1);vOrario=ctxFixed(vOrario,0);
   function renderSheet(){
-    var fn={settimana:vSettimana,orario:vOrario,personale:vPersonale,newp:vNewP,rename:vRename,rensh:vRenShift,tkey:vTkey,repeat:vRepeat,turni:vTurni,track:vTrack,stampa:vStampa,fissa:vFissa,clear:vClear,cell:vCell,rol:vRol,holq:vHolq,dlready:vDlReady,daymode:vDayMode,crea:vCrea,import:vImport,promemoria:vPromemoria,remq:vRemQ,remsv:vRemSv}[view];
+    var fn={settimana:vSettimana,orario:vOrario,personale:vPersonale,newp:vNewP,rename:vRename,rensh:vRenShift,tkey:vTkey,repeat:vRepeat,turni:vTurni,track:vTrack,stampa:vStampa,fissa:vFissa,clear:vClear,cell:vCell,rol:vRol,holq:vHolq,attivita:vAttivita,dlready:vDlReady,daymode:vDayMode,crea:vCrea,import:vImport,promemoria:vPromemoria,remq:vRemQ,remsv:vRemSv}[view];
     if(!fn)return;
     $('#sheet').innerHTML=fn();
   }
@@ -6839,6 +6848,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'rens':openSheet('rensh',{sid:b.dataset.id});break;
       case 'saverens':saveRenShift();break;
       case 'saveren':saveRename();break;
+      case 'saveatt':var ai=$('#att-n');S.activity=ai?ai.value.trim().slice(0,40):'';save();toast('Attività salvata');closeSheet();break;
       case 'delp':arm(b,function(){deletePerson(b.dataset.id);renderSheet()});break;
       case 'adds':addShift();break;
       case 'dels':arm(b,function(){
@@ -7113,6 +7123,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 <div class="act-ov" id="mn-ov" hidden role="dialog" aria-modal="true" aria-labelledby="mn-h">
   <div class="act-box" id="mn-main">
     <h2 id="mn-h">Menu</h2>
+    <button type="button" class="act-b mn-i" data-mn="attivita">Attività</button>
     <button type="button" class="act-b mn-i" data-mn="personale">Dipendenti</button>
     <button type="button" class="act-b mn-i" data-mn="orario">Orario</button>
     <button type="button" class="act-b mn-i" data-mn="settimana">Giorni lavorativi</button>
