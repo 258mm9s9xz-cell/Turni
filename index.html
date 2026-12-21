@@ -3699,11 +3699,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function ripArretrato(p) {
     if (!p || !p.days) return null;
     var adj = adjOf(p), rec = 0;
-    var recIds = {}; state.custom.forEach(function (c) { if (/recuper/i.test(c.name || '')) recIds[c.id] = 1; });
+    var recIds = {}, ngIds = {}, acc = 0; state.custom.forEach(function (c) { if (/recuper/i.test(c.name || '')) recIds[c.id] = 1; if (/^riposo non goduto$/i.test(c.name || '')) ngIds[c.id] = 1; });
     Object.keys(p.days).forEach(function (k) {
-      (p.days[k] || []).forEach(function (it) { if (recIds[it.type]) rec += Number(it.hours) || Number(p.hours) || 8; });
+      (p.days[k] || []).forEach(function (it) { if (recIds[it.type]) rec += Number(it.hours) || Number(p.hours) || 8; if (ngIds[it.type]) acc += Number(it.hours) || 1; });
     });
-    if ((Number(p.hours) || 8) <= 4) { var r0 = Math.max(0, adj - rec); return { n: 0, hrs: adj, rec: rec, res: r0 }; }
+    if ((Number(p.hours) || 8) <= 4) { var r0 = Math.max(0, adj + acc - rec); return { n: 0, hrs: adj + acc, rec: rec, res: r0 }; }
     var wk = {}, today = todayKey();
     function mon(k) {
       var pr = k.split('-').map(Number), d = new Date(pr[0], pr[1] - 1, pr[2]);
@@ -3730,7 +3730,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       else if (o.r > 1) extra = o.r - 1;
       bal = Math.max(0, bal + miss - extra);
     });
-    var tot = bal * 4 + adj;
+    var tot = bal * 4 + adj + acc;
     return { n: bal, hrs: tot, rec: rec, res: Math.max(0, tot - rec) };
   }
   function ripMig() {}
@@ -4048,6 +4048,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (/^rol/.test(nm)) return [{ type: 'rol', hours: nearestHours(h) }];
     if (/permess/.test(nm)) return [{ type: 'permesso', hours: nearestHours(h) }];
     if (/malatt/.test(nm)) { var id = ensureCustom('Malattia', '#DC4C4C'); return id ? [{ type: id }] : null; }
+    if (/orario\s*pieno/.test(nm)) {  /* 7 h lavorate + 1 h di riposo non goduto */
+      var rn = ensureCustom('Riposo non goduto', '#E6A23C');
+      return rn ? [{ type: 'lavoro' }, { type: rn, hours: 1 }] : [{ type: 'lavoro' }];
+    }
     var hh = partial && Number(h) > 0 ? Number(h) : 0, hrly = sh.cnt ? sh.cnt === 'hours' : !!sh.ask;
     if (sh.cnt === 'none') return null;
     for (var i = 0; i < state.custom.length; i++) if (nameKey(state.custom[i].name) === nm) { if (!!state.custom[i].hourly !== hrly) { state.custom[i].hourly = hrly; scheduleSave(); } var ci = { type: state.custom[i].id }; if (hh) ci.hours = hh; return [ci]; }
