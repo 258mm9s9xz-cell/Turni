@@ -1284,6 +1284,7 @@ tr.band td{padding:0;background:var(--band)}
 .btn.armed{background:var(--red);border-color:var(--red);color:var(--red-fg)}
 .btn:disabled{opacity:.5;cursor:wait}
 .btn.sm{height:36px;padding:0 13px;font-size:13px}
+#sheet[data-v="stampa"] .btn,#sheet[data-v="fissa"] .btn,#sheet[data-v="promemoria"] .btn,#sheet[data-v="remq"] .btn,#sheet[data-v="remsv"] .btn{height:34px;padding:0 12px;font-size:13px;border-radius:9px}
 .alchips{display:flex;flex-wrap:wrap;gap:8px}
 .alchips button{min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--chip-line);background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .alchips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -4105,7 +4106,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         if (k > tk && items.every(function (it) { return it.type === 'lavoro'; })) continue;
         var sig = JSON.stringify(items), cur = prof.days[k] ? JSON.stringify(prof.days[k]) : null;
         var prev = prof.auto ? prof.auto[k] : undefined;
-        if (prev === undefined ? cur !== null : cur !== prev) continue;
+        /* "Orario pieno": se il giorno ha solo Lavoro (o la vecchia voce "Orario pieno") lo aggiorno comunque con 7 h + 1 h di riposo non goduto */
+        var legacy = !!prof.days[k] && items.some(function (it) { return it.type !== 'lavoro'; }) && prof.days[k].every(function (it) {
+          if (it.type === 'lavoro') return true;
+          var cu = state.custom.filter(function (x) { return x.id === it.type; })[0];
+          return !!cu && /orario\s*pieno/i.test(cu.name);
+        });
+        if (!legacy && (prev === undefined ? cur !== null : cur !== prev)) continue;
         if (cur === sig) { if (prev === undefined) continue; else continue; }
         prof.days[k] = items;
         prof.auto = prof.auto || {};
@@ -4949,7 +4956,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       else if(tk.length)ka.textContent='Chiavi temporanee oggi: '+tk.map(function(x){return x.name}).join(', ')+'. Si disattivano da sole quando il problema è risolto. Tocca qui per modificarle.';
     }
     var n=S.people.length,rc=getRows().filter(Boolean).length;
-    $('#dsub').textContent=rc+' fasce · '+n+(n===1?' persona':' persone')+(S.dmode&&S.dmode[day]?' · '+(S.dmode[day]==='cont'?'continuato':'spezzato'):'')+' · tocca una cella';
+    $('#dsub').innerHTML='<b style="color:var(--fg);font-weight:700">'+dateLong(day)+'</b><br>'+rc+' fasce · '+n+(n===1?' persona':' persone')+(S.dmode&&S.dmode[day]?' · '+(S.dmode[day]==='cont'?'continuato':'spezzato'):'')+' · tocca una cella';
     var dayN=S.people.filter(function(p){return S.cells[p.id+'|'+day]}).length,weekN=0;
     WD().forEach(function(i){S.people.forEach(function(p){if(S.cells[p.id+'|'+i])weekN++})});
     $('#cnt').innerHTML=dayN+' <span>/ '+n+'</span>';
@@ -6546,8 +6553,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   dayScore=ctxWrap(dayScore,0);cellState=ctxWrap(cellState,1);runDay=ctxWrap(runDay,0);hotConflict=ctxWrap(hotConflict,2);
   presentFn=ctxWrap(presentFn,1);vOrario=ctxFixed(vOrario,0);
   function renderSheet(){
-    var fn={settimana:vSettimana,orario:vOrario,personale:vPersonale,newp:vNewP,rename:vRename,rensh:vRenShift,tkey:vTkey,repeat:vRepeat,turni:vTurni,track:vTrack,stampa:vStampa,fissa:vFissa,clear:vClear,cell:vCell,rol:vRol,holq:vHolq,attivita:vAttivita,dlready:vDlReady,daymode:vDayMode,crea:vCrea,import:vImport,promemoria:vPromemoria,remq:vRemQ,remsv:vRemSv}[view];
+    var fn={settimana:vSettimana,orario:vOrario,personale:vPersonale,newp:vNewP,rename:vRename,rensh:vRenShift,tkey:vTkey,repeat:vRepeat,turni:vTurni,track:vTrack,stampa:vStampa,fissa:vFissa,clear:vClear,cell:vCell,rol:vRol,holq:vHolq,impegno:vImpegno,attivita:vAttivita,dlready:vDlReady,daymode:vDayMode,crea:vCrea,import:vImport,promemoria:vPromemoria,remq:vRemQ,remsv:vRemSv}[view];
     if(!fn)return;
+    $('#sheet').setAttribute('data-v',view);
     $('#sheet').innerHTML=fn();
   }
 
@@ -6640,7 +6648,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* settimana dei nuovi turni: se quella mostrata è già passata, la prossima da pianificare; altrimenti quella mostrata */
   function nextWeekHolidays(){
     var mon;
-    if(isStale())mon=planMonday();
+    if(ctx&&ctx.wk){var q=ctx.wk.split('-').map(Number);mon=new Date(q[0],q[1]-1,q[2])}
+    else if(isStale())mon=planMonday();
     else{var p=S.weekStart.split('-').map(Number);mon=new Date(p[0],p[1]-1,p[2])}
     var out=[];
     for(var i=0;i<7;i++){var dt=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),n='';
@@ -6648,23 +6657,89 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(n)out.push({d:i,name:n,date:dt})}
     return {mon:mon,list:out};
   }
+  function monOf(dt){var x=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+  function vCreaWeek(){
+    var MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'],
+      t=new Date(),base=new Date(t.getFullYear(),t.getMonth()+(ctx.cmo||0),1),curMon=iso(monOf(t)),
+      cur=monOf(new Date(t.getFullYear(),t.getMonth(),t.getDate())),first=monOf(base),rows='',r,k;
+    for(r=0;r<6;r++){
+      var mon=new Date(first.getFullYear(),first.getMonth(),first.getDate()+7*r);
+      if(r>=4&&mon.getMonth()!==base.getMonth()&&mon>base)break;
+      var isCur=iso(mon)===curMon,cells='';
+      for(k=0;k<7;k++){
+        var dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+k),out=dd.getMonth()!==base.getMonth(),isT=iso(dd)===iso(t);
+        cells+='<button type="button" data-act="crea-wk" data-w="'+iso(mon)+'" style="height:38px;border:0;background:transparent;font:inherit;font-weight:'+(isT?'800':'600')+';font-size:14px;color:'+(out?'var(--muted)':'var(--fg)')+';opacity:'+(out?'.5':'1')+';cursor:pointer;'+(isT?'text-decoration:underline;':'')+'">'+dd.getDate()+'</button>';
+      }
+      rows+='<div style="display:grid;grid-template-columns:repeat(7,1fr);border-radius:10px;margin-bottom:3px;'+(isCur?'background:rgba(90,160,242,.2);outline:1.5px solid var(--accent);':'')+'">'+cells+'</div>';
+    }
+    return head('Crea · scegli la settimana',false)+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px"><button class="btn" type="button" data-act="crea-cm" data-o="-1" style="width:44px;padding:0" aria-label="Mese precedente">‹</button><b>'+MN[base.getMonth()]+' '+base.getFullYear()+'</b><button class="btn" type="button" data-act="crea-cm" data-o="1" style="width:44px;padding:0" aria-label="Mese successivo">›</button></div>'+
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin-bottom:4px"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>'+rows+
+      '<p class="hint" style="margin-top:10px">Tocca un giorno per scegliere la sua settimana. La settimana attuale è evidenziata.</p>';
+  }
+  function fmtD(s){var a=String(s).split('-');return a[2]+'/'+a[1]+'/'+a[0]}
+  function impRead(){
+    var g=function(i){var e=$(i);return e?e.value:''};
+    ctx=ctx||{};ctx.f=ctx.f||{dates:[]};
+    if($('#imp-p')){ctx.f.p=g('#imp-p');ctx.f.s=g('#imp-s');ctx.f.t=g('#imp-t')}
+    return ctx.f;
+  }
+  function vImpegno(){
+    ctx=ctx||{};var f=ctx.f=ctx.f||{dates:[]};
+    var pe=S.people.map(function(p){return '<option value="'+p.id+'"'+(f.p===p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join(''),
+      se=S.shifts.map(function(s){return '<option value="'+s.id+'"'+(f.s===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join(''),
+      ch=(f.dates||[]).map(function(d,i){return '<button type="button" class="chip" data-act="imp-rm" data-i="'+i+'" style="height:30px;padding:0 10px;border-radius:9px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:700;font-size:13px">'+fmtD(d)+' ×</button>'}).join(''),
+      lst=(S.imp||[]).slice().sort(function(a,b){return a.date<b.date?-1:1}).map(function(im){
+        var p=S.people.find(function(x){return x.id===im.p}),sh=S.shifts.find(function(x){return x.id===im.s});
+        return '<div class="prow"><span>'+fmtD(im.date)+' · '+esc(p?p.name:'?')+' · '+esc(sh?sh.name:'?')+(im.t?'<br><small style="color:var(--muted)">'+esc(im.t)+'</small>':'')+'</span><button class="btn sm dng" type="button" data-act="imp-del" data-id="'+im.id+'">Elimina</button></div>'}).join('');
+    if(!S.people.length)return head('Impegno',false)+'<p class="hint">Aggiungi prima il personale.</p>';
+    return head('Impegno',false)+'<p class="hint">Segna in anticipo uno o più turni, con la causale, a un dipendente. Quando creerai quella settimana il turno resta com’è (il Random non lo cambia) e ti avviso.</p>'+
+      '<label class="f">Dipendente<select id="imp-p">'+pe+'</select></label>'+
+      '<label class="f" style="margin-top:8px">Turno<select id="imp-s">'+se+'</select></label>'+
+      '<label class="f" style="margin-top:8px">Causale<input id="imp-t" type="text" maxlength="60" placeholder="Es. Visita medica" value="'+esc(f.t||'')+'" autocomplete="off"></label>'+
+      '<div class="lbl">Date</div><div class="addrow"><input id="imp-d" type="date"><button class="btn" type="button" data-act="imp-add">Aggiungi</button></div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px">'+ch+'</div>'+
+      '<button class="btn pri" type="button" data-act="imp-save" style="width:100%;margin-top:10px">Salva impegno</button>'+
+      (lst?'<div class="lbl">Impegni salvati</div>'+lst:'');
+  }
+  function dateLong(d){var x=dayDate(d);return x.getDate()+' '+['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'][x.getMonth()]}
+  function impWeek(mon){
+    var out=[];(S.imp||[]).forEach(function(im){var q=im.date.split('-').map(Number),dt=new Date(q[0],q[1]-1,q[2]),df=Math.round((dt-mon)/864e5);
+      if(df>=0&&df<=6&&S.people.some(function(p){return p.id===im.p})&&S.shifts.some(function(s){return s.id===im.s}))out.push({im:im,d:df,date:dt})});
+    return out;
+  }
   function vCrea(){
-    var w=nextWeekHolidays(),end=new Date(w.mon.getFullYear(),w.mon.getMonth(),w.mon.getDate()+6),
-      rng=w.mon.getDate()+'/'+(w.mon.getMonth()+1)+' – '+end.getDate()+'/'+(end.getMonth()+1);
     if(!ctx)ctx={};
-    if(!ctx.hq)ctx.hq=w.list.filter(function(h){return S.days[h.d]}).map(function(h){return {d:h.d,name:h.name,date:h.date,work:null}});
+    if(ctx.cal)return vCreaWeek();
+    var w=nextWeekHolidays(),end=new Date(w.mon.getFullYear(),w.mon.getMonth(),w.mon.getDate()+6),
+      rng='dal '+w.mon.getDate()+'/'+(w.mon.getMonth()+1)+' al '+end.getDate()+'/'+(end.getMonth()+1),iw=impWeek(w.mon);
+    if(!ctx)ctx={};
+    if(!ctx.hq)ctx.hq=w.list.filter(function(h){return S.days[h.d]}).map(function(h){return {d:h.d,name:h.name,date:h.date,work:null,hot:false,n:4}});
     var hq=ctx.hq,warn='';
     if(hq.length)warn='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Festivi nella settimana '+rng+'</b><br>Il festivo sarà lavorato? Se rispondi “No”, assegno “Festivo non lavorato” a tutti.'+
-      hq.map(function(h,i){return '<div style="margin-top:10px"><div style="margin-bottom:6px">'+DAYFULL[h.d]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+' · '+esc(h.name)+'</div><div class="row2"><button class="btn'+(h.work===true?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="1">Sì, lavorato</button><button class="btn'+(h.work===false?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="0">No</button></div></div>'}).join('')+'</div>';
-    return head('Crea',false)+warn+
+      hq.map(function(h,i){return '<div style="margin-top:10px"><div style="margin-bottom:6px">'+DAYFULL[h.d]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+' · '+esc(h.name)+'</div><div class="row2"><button class="btn'+(h.work===true?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="1">Sì, lavorato</button><button class="btn'+(h.work===false?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="0">No</button></div>'+
+        '<div style="margin:10px 0 6px">Attivare Opzione Donna?</div><div class="row2"><button class="btn'+(h.hot?' pri':'')+'" type="button" data-act="crea-hot" data-i="'+i+'" data-w="1">Sì</button><button class="btn'+(!h.hot?' pri':'')+'" type="button" data-act="crea-hot" data-i="'+i+'" data-w="0">No</button></div>'+
+        (h.hot?'<div style="margin:10px 0 6px">Quanti giorni prima del festivo? (oltre al festivo)</div><div style="display:flex;gap:6px">'+[0,1,2,3,4].map(function(n){return '<button class="btn'+(h.n===n?' pri':'')+'" style="flex:1;padding:0" type="button" data-act="crea-hn" data-i="'+i+'" data-n="'+n+'">'+n+'</button>'}).join('')+'</div>':'')+'</div>'}).join('')+'</div>';
+    if(iw.length)warn+='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Impegni nella settimana '+rng+'</b>'+iw.map(function(x){var p=S.people.find(function(q){return q.id===x.im.p}),sh=S.shifts.find(function(q){return q.id===x.im.s});return '<div style="margin-top:8px">'+DAYFULL[x.d]+' '+x.date.getDate()+'/'+(x.date.getMonth()+1)+' · <b>'+esc(p.name)+'</b> · '+esc(sh.name)+(x.im.t?'<br>Causale: '+esc(x.im.t):'')+'</div>'}).join('')+'<div style="margin-top:8px;color:var(--muted)">Questi turni restano com’è: il Random non li cambia.</div></div>';
+    return head('Crea',false)+'<button class="btn" type="button" data-act="crea-chg" style="width:100%;margin-bottom:12px;height:34px;font-size:13px">Settimana '+rng+'</button>'+warn+
       '<div class="row2"><button class="btn" type="button" data-act="crea-rnd"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Random</button>'+
-      '<button class="btn" type="button" data-act="crea-imp"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Import</button></div>';
+      '<button class="btn" type="button" data-act="crea-imp"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Import</button></div>'+
+      '<button class="btn" type="button" data-act="crea-ipg" style="width:100%;margin-top:10px">Impegno</button>';
   }
   /* applica le risposte sui festivi alla settimana dei nuovi turni; false se manca una risposta */
   function creaPrep(){
     var hq=(ctx&&ctx.hq)||[];
     if(hq.some(function(h){return h.work===null})){toast('Rispondi prima per i festivi');return false}
-    if(hq.length){if(isStale())newWeek();holApply(hq);commit()}
+    var chg=false;
+    if(ctx&&ctx.wk&&ctx.wk!==S.weekStart){newWeek(ctx.wk);chg=true}
+    else if(!(ctx&&ctx.wk)&&isStale()){newWeek();chg=true}
+    if(chg&&!hq.length)commit();
+    if(hq.length){holApply(hq);
+      hq.forEach(function(h){if(h.hot)for(var k=0;k<=Math.min(4,Math.max(0,h.n==null?4:h.n));k++){var dd=h.d-k;if(dd>=0&&S.days[dd])HOT[dd]=true}});
+      commit()}
+    var tw=S.weekStart.split('-').map(Number),twm=new Date(tw[0],tw[1]-1,tw[2]),ni=0;
+    impWeek(twm).forEach(function(x){if(S.days[x.d]){S.cells[x.im.p+'|'+x.d]={s:x.im.s,m:true,n:x.im.t||''};ni++}});
+    if(ni){commit();toast(ni+(ni===1?' impegno inserito':' impegni inseriti'))}
     return true;
   }
   function vDayMode(){
@@ -6868,6 +6943,20 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         if(!S.dmode)S.dmode={};
         if(!dm||dm===bs.mode)delete S.dmode[d0];else S.dmode[d0]=dm;
         commit();closeSheet();toast(DAYFULL[d0]+': '+(S.dmode[d0]==='cont'?'continuato':S.dmode[d0]==='split'?'spezzato':'come da impostazioni'));break}
+      case 'crea-hot':ctx.hq[Number(b.dataset.i)].hot=b.dataset.w==='1';renderSheet();break;
+      case 'crea-hn':ctx.hq[Number(b.dataset.i)].n=Number(b.dataset.n);renderSheet();break;
+      case 'crea-wk':ctx.wk=b.dataset.w;ctx.hq=null;ctx.cal=false;renderSheet();break;
+      case 'crea-chg':ctx.cal=true;renderSheet();break;
+      case 'crea-ipg':openSheet('impegno',{});break;
+      case 'imp-add':{var f=impRead(),dv=$('#imp-d')&&$('#imp-d').value;if(dv&&f.dates.indexOf(dv)<0)f.dates.push(dv);else if(!dv)toast('Scegli una data');renderSheet();break}
+      case 'imp-rm':{var f2=impRead();f2.dates.splice(Number(b.dataset.i),1);renderSheet();break}
+      case 'imp-save':{var f3=impRead(),dv2=$('#imp-d')&&$('#imp-d').value;if(dv2&&f3.dates.indexOf(dv2)<0)f3.dates.push(dv2);
+        if(!f3.p||!f3.s){toast('Scegli dipendente e turno');break}
+        if(!f3.dates.length){toast('Aggiungi almeno una data');break}
+        S.imp=S.imp||[];f3.dates.forEach(function(d){S.imp=S.imp.filter(function(x){return !(x.p===f3.p&&x.date===d)});S.imp.push({id:uid(),p:f3.p,s:f3.s,t:(f3.t||'').trim().slice(0,60),date:d})});
+        var nn=f3.dates.length;ctx.f={dates:[]};save();renderSheet();toast(nn===1?'Impegno salvato':nn+' impegni salvati');break}
+      case 'imp-del':S.imp=(S.imp||[]).filter(function(x){return x.id!==b.dataset.id});save();renderSheet();break;
+      case 'crea-cm':ctx.cmo=(ctx.cmo||0)+Number(b.dataset.o);renderSheet();break;
       case 'crea-tg':ctx.hq[Number(b.dataset.i)].work=b.dataset.w==='1';renderSheet();break;
       case 'crea-rnd':if(creaPrep()){closeSheet();doRandomCore()}break;
       case 'crea-imp':if(creaPrep())openSheet('import',{home:true});break;
