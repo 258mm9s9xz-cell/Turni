@@ -3239,7 +3239,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var e = items[0];
     switch (e.type) {
       case 'non_lavorato': r.nl = 1; break;
-      case 'lavoro': r.worked = H; for (i = 1; i < items.length; i++) r.worked -= Math.min(Number(items[i].hours) || 0, r.worked); break;
+      case 'lavoro': r.worked = e.hours > 0 ? Math.min(H, Number(e.hours)) : H; for (i = 1; i < items.length; i++) if (!items[i].ex) r.worked -= Math.min(Number(items[i].hours) || 0, r.worked); break;
       case 'ferie': r.ferie = 1; break;
       case 'permesso':
         var p = Math.min(Number(e.hours) || 0, H);
@@ -3319,6 +3319,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (!e || typeof e !== 'object' || typeof e.type !== 'string') return;
       if (!(has(TYPES, e.type) || has(ids, e.type)) || has(seen, e.type)) return;
       var it = { type: e.type };
+      if (e.type === 'lavoro' && Number(e.hours) > 0 && Number(e.hours) <= 24) it.hours = Math.round(Number(e.hours) * 2) / 2;
+      if (e.ex === true && has(ids, e.type)) it.ex = true;
       if (HOURLY.indexOf(e.type) >= 0) it.hours = PERM_HOURS.indexOf(Number(e.hours)) >= 0 ? Number(e.hours) : null;
       else if (has(ids, e.type) && Number(e.hours) > 0 && Number(e.hours) <= 24) it.hours = Math.round(Number(e.hours) * 2) / 2;
       if ((e.type === 'ferie_mezza' || e.type === 'riposo') && (e.part === 'mattina' || e.part === 'pomeriggio')) it.part = e.part;
@@ -3692,6 +3694,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       ['Giorni non lavorati', n(a.nl), n(b.nl)]
     ];
     state.custom.forEach(function (c) {
+      if (/^riposo non goduto$/i.test(c.name || '')) return;   /* il saldo è nella sezione Riposo non goduto */
       if (c.hourly) rows.push([esc(c.name) + ' (ore)', n(a.hrs[c.id] || 0), n(b.hrs[c.id] || 0)]);
       else rows.push([esc(c.name) + ' (giorni)', n(a.cnt[c.id] || 0), n(b.cnt[c.id] || 0)]);
     });
@@ -4069,6 +4072,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var nm = nameKey(sh.name);
     if (sh.kind === 'main' || sh.kind === 'work') return [{ type: 'lavoro' }];
     if (sh.kind !== 'sec') return null;
+    if (sh.work) {   /* giornata lavorata a ore: le ore oltre l'orario del dipendente vanno nel riposo non goduto */
+      var Hc = Number(prof && prof.hours) || 8, Nw = Number(sh.hrs) || 0;
+      if (!Nw || Nw === Hc) return [{ type: 'lavoro' }];
+      if (Nw < Hc) return [{ type: 'lavoro', hours: Nw }];
+      var rnx = ensureCustom('Riposo non goduto', '#E6A23C');
+      return rnx ? [{ type: 'lavoro' }, { type: rnx, hours: Nw - Hc, ex: true }] : [{ type: 'lavoro' }];
+    }
     var partial = !!(sh.ask || sh.fix), h = c.h || sh.fix;
     if (/ferie/.test(nm)) {
       if (!partial) return [{ type: 'ferie' }];
@@ -4113,6 +4123,20 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var S = window.__turniState && window.__turniState();
     if (!S || !Array.isArray(S.people) || !Array.isArray(S.shifts) || !S.cells || !/^\d{4}-\d{2}-\d{2}$/.test(S.weekStart || '')) return false;
     var tk = todayKey(), w = S.weekStart.split('-').map(Number), changed = false;
+    /* Tipi del registro: solo quelli dei turni creati nel menu Turni; unisco i doppioni e tolgo quelli orfani non usati */
+    if (S.shifts.length) {
+      var okN = {}; S.shifts.forEach(function (sh) { if (sh.kind === 'sec' && sh.cnt !== 'none' && !sh.work) okN[nameKey(cleanName(sh.name))] = 1; });
+      var firstC = {}, remap = {};
+      state.custom.forEach(function (c) { var k = nameKey(c.name); if (firstC[k]) remap[c.id] = firstC[k]; else firstC[k] = c.id; });
+      if (Object.keys(remap).length) {
+        state.custom = state.custom.filter(function (c) { return !remap[c.id]; });
+        state.profiles.forEach(function (pr) { Object.keys(pr.days || {}).forEach(function (k) { pr.days[k].forEach(function (it) { if (remap[it.type]) it.type = remap[it.type]; }); }); });
+        changed = true;
+      }
+      var usedT = {}; state.profiles.forEach(function (pr) { Object.keys(pr.days || {}).forEach(function (k) { pr.days[k].forEach(function (it) { usedT[it.type] = 1; }); }); });
+      var nc = state.custom.filter(function (c) { return okN[nameKey(c.name)] || usedT[c.id] || /^riposo non goduto$|orario\s*pieno|recuper/i.test(c.name || ''); });
+      if (nc.length !== state.custom.length) { state.custom = nc; changed = true; }
+    }
     var byName = {};
     state.profiles.forEach(function (pr) { byName[nameKey(pr.name)] = pr; });
     var impK = {}; (S.imp || []).forEach(function (x) { impK[x.p + '|' + x.date] = x; });
@@ -4316,9 +4340,35 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var d=snapW();d.asg=!!DR.asg;o.dr={};for(k in (S.dr||{}))o.dr[k]=S.dr[k];o.dr[d.weekStart]=d;return o;
   }
   /* una bozza assegnata diventa la settimana della pagina Turni quando arriva il suo lunedì */
+  /* Turni assegnabili = solo quelli creati nel menu Turni: unisco i doppioni (stesso nome) e ripulisco i riferimenti a turni inesistenti */
+  function dedupShifts(o){
+    try{
+      if(!o||!Array.isArray(o.shifts))return;
+      var seen={},map={},nk=function(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()},any=false;
+      o.shifts=o.shifts.filter(function(s){
+        if(!s||s.kind!=='sec')return true;
+        var k=nk(s.name);
+        if(seen[k]){map[s.id]=seen[k];any=true;return false}
+        seen[k]=s.id;return true;
+      });
+      if(!any)return;
+      var rc=function(cells){if(!cells)return;Object.keys(cells).forEach(function(k){var c=cells[k];if(!c)return;if(map[c.s])c.s=map[c.s];if(c.x&&map[c.x.s])c.x.s=map[c.x.s]})};
+      rc(o.cells);rc(o.prev&&o.prev.cells);rc(o.fixed&&o.fixed.cells);
+      Object.keys(o.dr||{}).forEach(function(k){rc(o.dr[k]&&o.dr[k].cells)});
+      (o.imp||[]).forEach(function(i){if(map[i.s])i.s=map[i.s]});
+    }catch(e){}
+  }
+  function purgeShiftRefs(id){
+    var rc=function(cells){if(!cells)return;Object.keys(cells).forEach(function(k){var c=cells[k];if(!c)return;if(c.x&&c.x.s===id)delete c.x;if(c.s===id){if(c.x){c.x.m=true;cells[k]=c.x}else delete cells[k]}})};
+    rc(S.cells);rc(S.prev&&S.prev.cells);rc(S.fixed&&S.fixed.cells);
+    Object.keys(S.dr||{}).forEach(function(k){rc(S.dr[k]&&S.dr[k].cells)});
+    if(DRAFT&&DR&&DR.act)rc(DR.act.cells);
+    S.imp=(S.imp||[]).filter(function(i){return i.s!==id});
+  }
   function normWeeks(o){
     try{
       if(!o)return o;
+      dedupShifts(o);
       if(o.draft){o.dr=o.dr||{};if(o.draft.weekStart)o.dr[o.draft.weekStart]=o.draft;o.draft=null}
       if(!o.dr)return o;
       var C=iso(planMonday()),ks=Object.keys(o.dr),best=null;
@@ -5698,7 +5748,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }else{
       var dv=s.ask?'ask':(s.fix?String(s.fix):'all'),cv=s.cnt||(s.ask?'hours':'days');
       function op(v,t,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+t+'</option>'}
-      h+='<div style="margin-top:8px"><label class="f">Durata<select id="rndur">'+op('all','Tutto il giorno',dv)+op('1','1 ora',dv)+op('2','2 ore',dv)+op('3','3 ore',dv)+op('4','4 ore',dv)+op('ask','Scegli le ore ogni volta (1, 2, 3, 4, 7)',dv)+'</select></label></div>'+
+      h+='<div style="margin-top:8px"><label class="f">Giornata<select id="rnwk">'+op('no','Non lavorata (ferie, riposo, permessi…)',s.work?'yes':'no')+op('yes','Lavorata',s.work?'yes':'no')+'</select></label></div>'+
+        '<div id="rnwyes"'+(s.work?'':' hidden')+' style="margin-top:8px"><label class="f">Ore<select id="rnwh">'+op('0','Come da contratto del dipendente',String(s.hrs||0))+[1,2,3,4,5,6,7,8,9,10].map(function(x){return op(String(x),x+' ore',String(s.hrs||0))}).join('')+'</select></label><p class="hint" style="margin:6px 0 0">Le ore oltre l’orario del dipendente finiscono nel riposo non goduto.</p></div>'+
+        '<div id="rnwno"'+(s.work?' hidden':'')+'><div style="margin-top:8px"><label class="f">Durata<select id="rndur">'+op('all','Tutto il giorno',dv)+op('1','1 ora',dv)+op('2','2 ore',dv)+op('3','3 ore',dv)+op('4','4 ore',dv)+op('5','5 ore',dv)+op('6','6 ore',dv)+op('7','7 ore',dv)+op('8','8 ore',dv)+op('9','9 ore',dv)+op('10','10 ore',dv)+op('ask','Scegli le ore ogni volta (1, 2, 3, 4, 7)',dv)+'</select></label></div></div>'+
         '<label class="chk" style="margin-top:10px"><input id="rnrep" type="checkbox"'+(s.norep?'':' checked')+'>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label>'+
         '<label class="chk" style="margin-top:8px"><input id="rnas" type="checkbox"'+(s.assoc?' checked':'')+'>Associabile (insieme a un turno principale)</label>'+
         '<div style="margin-top:8px"><label class="f">Registro presenze<select id="rncnt">'+op('days','Conta in giorni',cv)+op('hours','Conta in ore',cv)+op('none','Non contare',s.cnt==='none'?'none':cv)+'</select></label></div>';
@@ -5718,12 +5770,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }
     s.name=n;
     if(s.kind==='sec'){
-      var dv=$('#rndur')?$('#rndur').value:'all';delete s.ask;delete s.fix;
-      if(dv==='ask')s.ask=ROL;else if(dv!=='all')s.fix=Number(dv);
+      var dv=$('#rndur')?$('#rndur').value:'all';delete s.ask;delete s.fix;delete s.work;delete s.hrs;
+      if($('#rnwk')&&$('#rnwk').value==='yes'){s.work=true;s.hrs=Number($('#rnwh').value)||0}
+      else if(dv==='ask')s.ask=ROL;else if(dv!=='all')s.fix=Number(dv);
       if($('#rnrep')){if($('#rnrep').checked)delete s.norep;else s.norep=true}
       if($('#rnas')){if($('#rnas').checked)s.assoc=true;else delete s.assoc}
-      if($('#rncnt'))s.cnt=$('#rncnt').value;
-      try{
+      if($('#rncnt')&&!s.work)s.cnt=$('#rncnt').value;
+      if(!s.work)try{
         var same=function(nm){return S.shifts.some(function(x){return x!==s&&String(x.name).trim().toLowerCase()===String(nm).trim().toLowerCase()})};
         if(window.__presUntrack&&((oldCnt!=='none'&&old!==n&&!same(old))||s.cnt==='none'))window.__presUntrack(old);
         if(s.cnt==='none'&&window.__presUntrack&&old!==n)window.__presUntrack(n);
@@ -5745,14 +5798,16 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     h+='<div class="lbl">Secondari</div>';
     if(!secs.length)h+='<p class="hint">Nessun turno.</p>';
     secs.forEach(function(s){
-      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
+      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.work?'Giornata lavorata · '+(s.hrs?s.hrs+' ore':'ore da contratto'):s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
     });
     h+='<div class="lbl">Aggiungi un turno</div><div class="card">'+
       '<div class="fg"><label class="f">Tipo<select id="nt"><option value="main">Principale (orario di entrata o uscita)</option><option value="sec">Secondario (ferie, riposo…)</option></select></label>'+
       '<label class="f">Nome<input id="ns" type="text" maxlength="24" placeholder="Es. Entrata posticipata" autocomplete="off"></label></div>'+
       '<div id="mainf"><div style="margin-top:8px"><label class="f">Orario<input id="nst" type="time" value="10:30"></label></div>'+
         '<label class="chk"><input id="nsg" type="checkbox">Una sola persona al giorno</label></div>'+
-      '<div id="secf" hidden><label class="f">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
+      '<div id="secf" hidden><label class="f">Giornata<select id="nwk"><option value="no">Non lavorata (ferie, riposo, permessi…)</option><option value="yes">Lavorata</option></select></label>'+
+      '<div id="nwkyes" hidden><label class="f" style="margin-top:8px">Ore<select id="nwh"><option value="0">Come da contratto del dipendente</option><option value="1">1 ore</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option></select></label><p class="hint" style="margin:6px 0 0">Le ore oltre l’orario del dipendente finiscono nel riposo non goduto.</p></div>'+
+      '<div id="nwkno"><label class="f" style="margin-top:8px">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p></div><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
       '<div style="margin-top:14px"><button class="btn pri" type="button" data-act="adds" style="width:100%">Aggiungi turno</button></div></div>';
     return h;
   }
@@ -6230,21 +6285,22 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function applyImport(){
     if(!imp.raw)return;
-    var res=interpret(imp.raw),added=0,count=0;
+    var res=interpret(imp.raw),added=0,count=0,missing=[];
     if(isStale()&&imp.target!=='cur')newWeek();
     res.days.forEach(function(dy){
       dy.items.forEach(function(it){
         var p=S.people.find(function(x){return norm(x.name)===norm(it.name)});
         if(!p){p={id:uid(),name:cap(it.name)};S.people.push(p);added++}
         var k=p.id+'|'+dy.d;delete S.cells[k];
-        var mkv=function(sh){if(sh&&sh.virtual){var ex=S.shifts.find(function(x){return x.name===sh.name&&x.kind==='sec'});if(!ex){ex={id:uid(),name:sh.name,kind:'sec'};if(!sh.nofix){ex.fix=4;ex.norep=true}S.shifts.push(ex);try{if(window.__presTrack)window.__presTrack(sh.name)}catch(e){}}return ex}return sh};
-        it.shift=mkv(it.shift);if(it.x)it.x.shift=mkv(it.x.shift);
+        var mkv=function(sh){if(sh&&sh.virtual){var ex=S.shifts.find(function(x){return norm(x.name)===norm(sh.name)&&x.kind==='sec'});if(!ex){if(missing.indexOf(sh.name)<0)missing.push(sh.name);return null}return ex}return sh};
+        it.shift=mkv(it.shift);if(it.x){it.x.shift=mkv(it.x.shift);if(!it.x.shift)delete it.x}
+        if(!it.shift)return;
         if(it.kind==='mk'){S.cells[k]={s:it.shift.id,m:true};count++}
         else if(it.kind==='sec'){var c={s:it.shift.id,m:true};if(it.h){c.h=it.h;c.r=it.r}if(it.x)c.x={s:it.x.shift.id,h:it.x.h,r:it.x.r};S.cells[k]=c;count++}
       });
     });
     imp.raw=null;imp.files=[];imp.urls.forEach(function(u){URL.revokeObjectURL(u)});imp.urls=[];
-    commit();closeSheet();
+    commit();closeSheet();if(missing.length)toast('Turni non presenti nel menu Turni, saltati: '+missing.join(', '));
     toast(count+(count===1?' turno importato':' turni importati')+(added?' · '+added+(added===1?' nuovo nome':' nuovi nomi'):''));
   }
 
@@ -6717,13 +6773,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }else{
       if(!name){toast('Scrivi il nome del turno');$('#ns').focus();return}
       var dv=$('#ndur')?$('#ndur').value:'all';ns={id:uid(),name:name,kind:'sec'};
-      if(dv==='ask')ns.ask=ROL;else if(dv!=='all')ns.fix=Number(dv);
+      if($('#nwk')&&$('#nwk').value==='yes'){ns.work=true;ns.hrs=Number($('#nwh').value)||0}
+      else if(dv==='ask')ns.ask=ROL;else if(dv!=='all')ns.fix=Number(dv);
       if($('#nrep')&&!$('#nrep').checked)ns.norep=true;
       if($('#nas')&&$('#nas').checked)ns.assoc=true;
       S.shifts.push(ns);
     }
     commit();
-    if(ns&&ns.kind==='sec'){trackName=name;trackAsk=!!ns.ask;trackSid=ns.id;view='track';renderSheet();return}
+    if(ns&&ns.kind==='sec'&&!ns.work){trackName=name;trackAsk=!!ns.ask;trackSid=ns.id;view='track';renderSheet();return}
     renderSheet();toast('Turno aggiunto');
   }
   function saveRename(){
@@ -6736,8 +6793,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function holOf(d){try{return window.__holName?window.__holName(iso(dayDate(d))):''}catch(e){return ''}}
   function fnlShift(){
     var f=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+non\s+lavorato$/i.test(s.name)});
-    if(!f){f={id:'s'+uid(),name:'Festivo non lavorato',kind:'sec',norep:true};S.shifts.push(f)}
-    return f;
+    return f||null;
   }
   function vHolq(){
     var hq=(ctx&&ctx.hq)||[];
@@ -6751,6 +6807,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         S.people.forEach(function(p){var k=p.id+'|'+h.d,c=S.cells[k],sh=c&&S.shifts.find(function(x){return x.id===c.s});if(sh&&/^festivo\s+non\s+lavorato$/i.test(sh.name))delete S.cells[k]});
       }else{
         var f=fnlShift();
+        if(!f){toast('Crea nel menu Turni il turno “Festivo non lavorato”');return}
         S.people.forEach(function(p){S.cells[p.id+'|'+h.d]={s:f.id,m:true}});
       }
     });
@@ -6923,6 +6980,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   ON(R,'#sheet','change',function(e){
     var t=e.target;
     if(t.id==='nt'){$('#mainf').hidden=t.value!=='main';$('#secf').hidden=t.value==='main';return}
+    if(t.id==='nwk'){$('#nwkyes').hidden=t.value!=='yes';$('#nwkno').hidden=t.value==='yes';return}
+    if(t.id==='rnwk'){$('#rnwyes').hidden=t.value!=='yes';$('#rnwno').hidden=t.value==='yes';return}
     if(t.id==='imgf'){
       var all=Array.prototype.slice.call(t.files||[]),js=all.filter(function(x){return /json/i.test(x.type)||/\.json$/i.test(x.name)})[0];
       if(js){
@@ -7040,7 +7099,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'adds':addShift();break;
       case 'dels':arm(b,function(){
         var id=b.dataset.id,gone=S.shifts.find(function(s){return s.id===id});S.shifts=S.shifts.filter(function(s){return s.id!==id});
-        Object.keys(S.cells).forEach(function(k){var c=S.cells[k];if(c.x&&c.x.s===id)delete c.x;if(c.s===id){if(c.x){c.x.m=true;S.cells[k]=c.x}else delete S.cells[k]}});
+        purgeShiftRefs(id);
         commit();renderSheet();toast('Turno eliminato');
         try{if(gone&&gone.kind==='sec'&&!S.shifts.some(function(s){return String(s.name).trim().toLowerCase()===String(gone.name).trim().toLowerCase()})&&window.__presUntrack)window.__presUntrack(gone.name)}catch(e){}
       });break;
