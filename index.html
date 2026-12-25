@@ -1004,6 +1004,7 @@ img{max-width:100%}
   .sh h2 { font-size: 21px; font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
   .sh .ghost { flex: none; min-height: 40px; min-width: 40px; padding: 0 14px; border-radius:10px; font-size: 14px; font-weight: 600; }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .opts .opts-more { grid-column: 1 / -1; text-align: center; min-height: 0; padding-top: 10px; padding-bottom: 10px; opacity: .85; }
   :where(.opt) { --c: var(--fg); }
   .opt {
     text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0;
@@ -3575,19 +3576,33 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var OFF = null; try { OFF = window.__turniShifts && window.__turniShifts(); } catch (e) {}
     try { if (OFF && OFF.length && ensureOfficial(OFF)) { try { scheduleSave(); } catch (e2) {} } } catch (e) {}
     var offBy = {}; (OFF || []).forEach(function (o) { if (!o.work) offBy[nameKey(cleanName(o.name))] = o; });
+    try { if (!findCustomByName('Riposo non goduto')) { if (ensureCustom('Riposo non goduto', '#E6A23C')) scheduleSave(); } } catch (e) {}
     var wkSeen = {};
     var wkBtns = (OFF || []).filter(function (o) { var k = nameKey(cleanName(o.name)); if (!o.work || wkSeen[k] || offBy[k]) return false; wkSeen[k] = 1; return true; }).map(function (o, ix) {
       return '<button type="button" class="opt c-lavoro" data-wk="' + esc(o.name) + '" aria-pressed="' + !!(items && items.some(function (it) { return it.via && nameKey(it.via) === nameKey(cleanName(o.name)); })) + '"><span class="opt-label">' + esc(o.name) + '</span><span class="opt-sub">' + esc(o.sub) + '</span></button>';
     }).join('');
-    var allTypes = ORDER.concat(state.custom.filter(function (c) { return !OFF || !OFF.length || offBy[nameKey(c.name)]; }).map(function (c) { return c.id; }));
+    var allTypes = ORDER.concat(state.custom.filter(function (c) { return !OFF || !OFF.length || offBy[nameKey(c.name)] || /^riposo non goduto$/i.test(c.name || ''); }).map(function (c) { return c.id; }));
     (items || []).forEach(function (it) { if (allTypes.indexOf(it.type) < 0) allTypes.push(it.type); });
-    $('opts').innerHTML = allTypes.map(function (t) {
+    var FAVS = ['lavoro', 'ferie', 'ferie_mezza', 'rol'];
+    var favSet = function (t) { var c0 = findCustom(t); return FAVS.indexOf(t) >= 0 || !!(c0 && /malatt/i.test(c0.name || '')); };
+    var hidOn = false;
+    var optBtn = function (t) {
       var i = info(t);
       var cc = findCustom(t), oo = cc && offBy[nameKey(cc.name)]; if (oo) i.sub = oo.sub;
       var on = !!(items && items.some(function (it) { return (it.type === t && !it.ex && !(t === 'lavoro' && it.via)) || (cc && it.via && nameKey(it.via) === nameKey(cc.name)); }));
       return '<button type="button" class="opt' + i.cls + '"' + i.style + ' data-type="' + t + '" aria-pressed="' + on + '">' +
         '<span class="opt-label">' + esc(i.label) + '</span><span class="opt-sub">' + esc(i.sub) + (i.combo ? ' · combinabile' : '') + '</span></button>';
-    }).join('') + wkBtns;
+    };
+    var favTypes = allTypes.filter(favSet), othTypes = allTypes.filter(function (t) { return !favSet(t); });
+    othTypes.forEach(function (t) {
+      var c1 = findCustom(t);
+      if (items && items.some(function (it) { return (it.type === t && !it.ex) || (c1 && it.via && nameKey(it.via) === nameKey(c1.name)); })) hidOn = true;
+    });
+    if (items && items.some(function (it) { return it.via && !favSet(it.type); })) hidOn = true;
+    var moreShow = optsMore || hidOn;
+    $('opts').innerHTML = favTypes.map(optBtn).join('') +
+      ((othTypes.length || wkBtns) ? '<button type="button" class="opt opts-more" data-more="1" aria-expanded="' + moreShow + '"><span class="opt-label">' + (moreShow ? 'Meno turni ▴' : 'Altri turni ▾') + '</span></button>' : '') +
+      (moreShow ? othTypes.map(optBtn).join('') + wkBtns : '');
 
     var extra = '';
     (items || []).forEach(function (it) {
@@ -3868,7 +3883,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return null;
   }
 
-  var whoOpen = false;
+  var whoOpen = false, optsMore = false;
   var cloudReady = false;   /* true dopo il primo caricamento dei dati salvati: prima di allora niente scritture automatiche */
   function canAutoWrite() { return cloudReady || syncMode === 'local'; }
   function setWhoFold(open) {
@@ -3912,6 +3927,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         renderAll('[data-profile="' + pr.id + '"]');
       }
       return;
+    } else if (b.dataset.more) {
+      optsMore = !optsMore; renderAll();
     } else if (b.dataset.wk !== undefined) {
       /* turno "lavorato" del menu Turni: stessa regola della tabella (ore oltre il contratto = riposo non goduto) */
       var OFW = null; try { OFW = window.__turniShifts(); } catch (e) {}
@@ -3940,6 +3957,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         p.days[sel] = [newItem(t)];
         var cuP = state.custom.filter(function (x) { return x.id === t; })[0];
         if (cuP && /orario\s*pieno/i.test(cuP.name)) p.days[sel] = pienoItems(p, items);
+        else if (cuP && /^riposo non goduto$/i.test(cuP.name) && p.days[sel] && p.days[sel][0] && !p.days[sel][0].hours) p.days[sel][0].hours = 4;
       }
       commit('[data-type="' + t + '"]');
       maybeClose();
@@ -4066,6 +4084,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   /* ---------- compilazione automatica dai turni ---------- */
   function nameKey(x) { return String(x || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function findCustomByName(name) {
+    var k = nameKey(name);
+    for (var i = 0; i < state.custom.length; i++) if (nameKey(state.custom[i].name) === k) return state.custom[i];
+    return null;
+  }
   function ensureCustom(name, color) {
     var k = nameKey(name);
     for (var i = 0; i < state.custom.length; i++) if (nameKey(state.custom[i].name) === k) return state.custom[i].id;
@@ -4094,6 +4117,21 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (had) return 'gia';
     commit(); try { syncFromTurni(); } catch (e) {}
     return 'ok';
+  };
+  /* Dai Turni: turno rinominato -> rinomino la voce nel registro tenendo i giorni gia' segnati */
+  window.__presRename = function (oldName, newName) {
+    var ok = nameKey(cleanName(String(oldName || ''))), nn = cleanName(String(newName || ''));
+    if (!ok || !nn || ok === nameKey(nn)) return false;
+    var nk = nameKey(nn), ch = false;
+    var oc = state.custom.filter(function (c) { return nameKey(c.name) === ok; })[0];
+    var ex = state.custom.filter(function (c) { return nameKey(c.name) === nk; })[0];
+    if (oc && ex && ex !== oc) {
+      state.profiles.forEach(function (pr) { Object.keys(pr.days || {}).forEach(function (k) { pr.days[k].forEach(function (it) { if (it.type === oc.id) it.type = ex.id; }); }); });
+      state.custom = state.custom.filter(function (c) { return c !== oc; }); ch = true;
+    } else if (oc) { oc.name = nn; ch = true; }
+    state.profiles.forEach(function (pr) { Object.keys(pr.days || {}).forEach(function (k) { pr.days[k].forEach(function (it) { if (it.via && nameKey(it.via) === ok) { it.via = nn.slice(0, 40); ch = true; } }); }); });
+    if (ch) { commit(); try { syncFromTurni(); } catch (e) {} }
+    return ch;
   };
   /* Dai Turni: turno eliminato, lo tolgo anche dal registro (opzione e giorni gia' segnati con quel turno) */
   window.__presUntrack = function (name) {
@@ -5949,10 +5987,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if($('#rnrep')){if($('#rnrep').checked)delete s.norep;else s.norep=true}
       if($('#rnas')){if($('#rnas').checked)s.assoc=true;else delete s.assoc}
       if($('#rncnt')&&!s.work)s.cnt=$('#rncnt').value;
+      if(old!==n&&window.__presRename)try{window.__presRename(old,n)}catch(e){}
       if(!s.work)try{
         var same=function(nm){return S.shifts.some(function(x){return x!==s&&String(x.name).trim().toLowerCase()===String(nm).trim().toLowerCase()})};
-        if(window.__presUntrack&&((oldCnt!=='none'&&old!==n&&!same(old))||s.cnt==='none'))window.__presUntrack(old);
-        if(s.cnt==='none'&&window.__presUntrack&&old!==n)window.__presUntrack(n);
+        if(window.__presUntrack&&s.cnt==='none')window.__presUntrack(n);
         if(s.cnt!=='none'&&window.__presTrack)window.__presTrack(n,s.cnt==='hours');
       }catch(e){}
     }
