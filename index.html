@@ -947,7 +947,7 @@ img{max-width:100%}
   .cell.today .n { background: var(--accent); color: var(--accent-fg); opacity: 1; }
   .cell .tag { font-size: 10px; font-weight: 700; color: var(--c); white-space: nowrap; letter-spacing: -.01em; }
   .cell .dots { display: flex; gap: 3px; justify-content: center; flex-wrap: nowrap; }
-  .cell .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+  .cell .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dotbg, var(--c)); flex: none; }
   .cell .dots.multi .dot { width: 9px; height: 9px; }
   .cell .dot.none { visibility: hidden; }
   .cell .dot.ring { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
@@ -960,7 +960,7 @@ img{max-width:100%}
   .c-nonlav { --c: var(--c-nonlav); }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--dotbg, var(--c)); display: inline-block; }
   .legend .legend-extra { display: contents; }
   .cal-actions .ghost { width: 100%; }
 
@@ -1291,6 +1291,7 @@ tr.band td{padding:0;background:var(--band)}
 .item .sub{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .item.danger b{color:#FF8A80}
 .sw{width:16px;height:16px;border-radius:5px;flex:none;display:inline-block}
+.csws{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.csw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line,rgba(255,255,255,.25));color:var(--muted,#9aa);font-size:14px;padding:0;cursor:pointer}.csw.on{outline:3px solid var(--text,#fff);outline-offset:2px}
 .lbl{margin:16px 0 6px;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .btn{height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--chip-line);background:transparent;cursor:pointer;font-weight:700}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
@@ -2967,7 +2968,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var box = document.getElementById('fr-osrc');
     box.textContent = '';
     var rows = BUILTIN.map(function (b) { return { id: b.id, label: b.label, sub: b.sub }; });
-    pres.custom.forEach(function (c) { rows.push({ id: c.id, label: c.name, sub: 'tipo creato da te · ' + (c.effect === 'half' ? 'mezza giornata' : 'giornata intera') }); });
+    var OFFH = null; try { OFFH = window.__turniShifts && window.__turniShifts(); } catch (e) {}
+    pres.custom.forEach(function (c) { if (OFFH && OFFH.length && !OFFH.some(function (o) { return String(o.name).toLowerCase().replace(/\s+/g, ' ').trim() === String(c.name).toLowerCase().replace(/\s+/g, ' ').trim(); })) return; rows.push({ id: c.id, label: c.name, sub: 'tipo creato da te · ' + (c.effect === 'half' ? 'mezza giornata' : 'giornata intera') }); });
     rows.forEach(function (r) {
       var lab = el('label');
       var cb = el('input'); cb.type = 'checkbox'; cb.value = r.id; cb.checked = ed.sources.indexOf(r.id) >= 0;
@@ -3270,7 +3272,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   var COMBO = ['ferie_mezza', 'riposo', 'rol'];
   var HOURLY = ['permesso', 'rol'];
   var PERM_HOURS = [1, 2, 3, 4, 7];
-  var MAX_CUSTOM = 12;
+  var MAX_CUSTOM = 60;
   var MAX_PROFILES = 10;
   var PALETTE = [
     ['Rosso', '#DC4C4C'], ['Rosa', '#D6479A'], ['Indaco', '#5468E0'], ['Blu', '#2F80ED'],
@@ -3296,6 +3298,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function todayKey() { return keyOf(new Date()); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function n(x) { return nf.format(x); }
+  function r60(x) { return Math.round(Number(x) * 60) / 60; }
+  function hmTxt(x) { var m = Math.round(Math.abs(Number(x) || 0) * 60), h = Math.floor(m / 60), mm = m % 60; return (x < 0 ? '-' : '') + (mm ? (h ? h + ' h ' : '') + mm + ' min' : h + ' h'); }
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function isCombo(it) { return COMBO.indexOf(it.type) >= 0; }
   function cleanName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 24); }
@@ -3319,10 +3323,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (!e || typeof e !== 'object' || typeof e.type !== 'string') return;
       if (!(has(TYPES, e.type) || has(ids, e.type)) || has(seen, e.type)) return;
       var it = { type: e.type };
-      if (e.type === 'lavoro' && Number(e.hours) > 0 && Number(e.hours) <= 24) it.hours = Math.round(Number(e.hours) * 2) / 2;
+      if (e.type === 'lavoro' && Number(e.hours) > 0 && Number(e.hours) <= 24) it.hours = r60(e.hours);
       if (e.ex === true && has(ids, e.type)) it.ex = true;
+      if (e.type === 'lavoro' && typeof e.via === 'string' && e.via) it.via = e.via.slice(0, 40);
       if (HOURLY.indexOf(e.type) >= 0) it.hours = PERM_HOURS.indexOf(Number(e.hours)) >= 0 ? Number(e.hours) : null;
-      else if (has(ids, e.type) && Number(e.hours) > 0 && Number(e.hours) <= 24) it.hours = Math.round(Number(e.hours) * 2) / 2;
+      else if (has(ids, e.type) && Number(e.hours) > 0 && Number(e.hours) <= 24) it.hours = r60(e.hours);
       if ((e.type === 'ferie_mezza' || e.type === 'riposo') && (e.part === 'mattina' || e.part === 'pomeriggio')) it.part = e.part;
       seen[e.type] = true;
       out.push(it);
@@ -3373,6 +3378,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         prof.auto = {};
         Object.keys(p.auto).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof p.auto[k] === 'string') prof.auto[k] = p.auto[k]; });
       }
+      if (p.src && typeof p.src === 'object') {
+        prof.src = {};
+        Object.keys(p.src).forEach(function (k) { var v = p.src[k]; if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v.c === 'string' && isFinite(Number(v.h))) prof.src[k] = { c: v.c, h: Number(v.h) }; });
+      }
       out.profiles.push(prof);
     });
     if (!out.profiles.length) out.profiles.push(newProfile('Io', 'p_1'));
@@ -3408,6 +3417,27 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     for (var i = 0; i < state.custom.length; i++) if (state.custom[i].id === id) return state.custom[i];
     return null;
   }
+  /* ogni voce personalizzata ha un pallino diverso da tutte le altre: prima colori pieni distinti, poi coppie di colori in un solo pallino */
+  var CC_SOLID = ['#E5484D', '#D6479A', '#3DD6F5', '#A3D63C', '#B07A4A', '#4B5BD6', '#F2F2F2', '#2E7D32'];
+  var CC_ALL = CC_SOLID.concat(['#46C9A0', '#F2A65A', '#A596F5', '#F6E58D', '#5AA0F2', '#8D9AA8']);
+  var CC_PAIRS = null;
+  function customLook(c) {
+    try { var OF = window.__turniShifts && window.__turniShifts(), kk = nameKey(c.name); for (var q = 0; OF && q < OF.length; q++) if (!OF[q].work && OF[q].c1 && nameKey(cleanName(OF[q].name)) === kk) return { c1: OF[q].c1, c2: OF[q].c2 }; } catch (e) {}
+    var n = state.custom.indexOf(c);
+    if (n < 0) return { c1: c.color };
+    if (n < CC_SOLID.length) return { c1: CC_SOLID[n] };
+    if (!CC_PAIRS) {
+      var rgb = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); };
+      CC_PAIRS = [];
+      for (var a = 0; a < CC_ALL.length; a++) for (var b = a + 1; b < CC_ALL.length; b++) {
+        var x = rgb(CC_ALL[a]), y = rgb(CC_ALL[b]);
+        CC_PAIRS.push({ c1: CC_ALL[a], c2: CC_ALL[b], d: Math.pow(x[0] - y[0], 2) + Math.pow(x[1] - y[1], 2) + Math.pow(x[2] - y[2], 2), k: CC_PAIRS.length });
+      }
+      CC_PAIRS.sort(function (p, q) { return q.d - p.d || p.k - q.k; });  /* prima le coppie con colori piu' lontani */
+    }
+    var pr = CC_PAIRS[n - CC_SOLID.length];
+    return pr ? { c1: pr.c1, c2: pr.c2 } : { c1: c.color };
+  }
   function info(t) {
     if (has(TYPES, t)) {
       var T = TYPES[t];
@@ -3415,7 +3445,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }
     var c = findCustom(t);
     if (!c) return { label: 'Opzione eliminata', sub: '', tag: '?', cls: ' c-nonlav', style: '', half: false, combo: false };
-    return { label: c.name, sub: EFFECTS[c.effect].sub, tag: c.name.slice(0, 3).toUpperCase(), cls: '', style: ' style="--c:' + c.color + '"', half: c.effect === 'half', combo: false };
+    var lk = customLook(c);
+    return { label: c.name, sub: EFFECTS[c.effect].sub, tag: c.name.slice(0, 3).toUpperCase(), cls: '', style: ' style="--c:' + lk.c1 + (lk.c2 ? ';--dotbg:linear-gradient(90deg,' + lk.c1 + ' 50%,' + lk.c2 + ' 50%)' : '') + '"', half: c.effect === 'half', combo: false };
   }
 
   /* ---------- salvataggio ---------- */
@@ -3540,14 +3571,22 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!others.length) whoOpen = false;
     setWhoFold(whoOpen);
 
-    var allTypes = ORDER.concat(state.custom.map(function (c) { return c.id; }));
+    var OFF = null; try { OFF = window.__turniShifts && window.__turniShifts(); } catch (e) {}
+    try { if (OFF && OFF.length && ensureOfficial(OFF)) { try { scheduleSave(); } catch (e2) {} } } catch (e) {}
+    var offBy = {}; (OFF || []).forEach(function (o) { if (!o.work) offBy[nameKey(cleanName(o.name))] = o; });
+    var wkSeen = {};
+    var wkBtns = (OFF || []).filter(function (o) { var k = nameKey(cleanName(o.name)); if (!o.work || wkSeen[k] || offBy[k]) return false; wkSeen[k] = 1; return true; }).map(function (o, ix) {
+      return '<button type="button" class="opt c-lavoro" data-wk="' + esc(o.name) + '" aria-pressed="' + !!(items && items.some(function (it) { return it.via && nameKey(it.via) === nameKey(cleanName(o.name)); })) + '"><span class="opt-label">' + esc(o.name) + '</span><span class="opt-sub">' + esc(o.sub) + '</span></button>';
+    }).join('');
+    var allTypes = ORDER.concat(state.custom.filter(function (c) { return !OFF || !OFF.length || offBy[nameKey(c.name)]; }).map(function (c) { return c.id; }));
     (items || []).forEach(function (it) { if (allTypes.indexOf(it.type) < 0) allTypes.push(it.type); });
     $('opts').innerHTML = allTypes.map(function (t) {
       var i = info(t);
-      var on = !!(items && items.some(function (it) { return it.type === t; }));
+      var cc = findCustom(t), oo = cc && offBy[nameKey(cc.name)]; if (oo) i.sub = oo.sub;
+      var on = !!(items && items.some(function (it) { return (it.type === t && !it.ex && !(t === 'lavoro' && it.via)) || (cc && it.via && nameKey(it.via) === nameKey(cc.name)); }));
       return '<button type="button" class="opt' + i.cls + '"' + i.style + ' data-type="' + t + '" aria-pressed="' + on + '">' +
         '<span class="opt-label">' + esc(i.label) + '</span><span class="opt-sub">' + esc(i.sub) + (i.combo ? ' · combinabile' : '') + '</span></button>';
-    }).join('');
+    }).join('') + wkBtns;
 
     var extra = '';
     (items || []).forEach(function (it) {
@@ -3717,7 +3756,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   function renderLegend() {
     $('legendExtra').innerHTML = state.custom.map(function (c) {
-      return '<span style="--c:' + c.color + '"><i></i>' + esc(c.name.slice(0, 3).toUpperCase()) + ' ' + esc(c.name) + '</span>';
+      var lk = customLook(c);
+      return '<span style="--c:' + lk.c1 + (lk.c2 ? ';--dotbg:linear-gradient(90deg,' + lk.c1 + ' 50%,' + lk.c2 + ' 50%)' : '') + '"><i></i>' + esc(c.name.slice(0, 3).toUpperCase()) + ' ' + esc(c.name) + '</span>';
     }).join('');
   }
 
@@ -3788,9 +3828,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }
     var hint = '<div class="result-row"><span class="muted" style="font-size:12px">Tocca per inserire le ore a mano</span></div>';
     if (!r) { el.innerHTML = '<div class="result-row"><span class="muted">Riposo non goduto</span><b>–</b></div>' + hint; return; }
-    el.innerHTML = '<div class="result-row"><span class="muted">Non goduto</span><b>' + n(r.hrs) + ' h</b></div>' +
-      '<div class="result-row"><span class="muted">Recuperato</span><b>' + n(r.rec) + ' h</b></div>' +
-      '<div class="result-row"><span class="muted">Da recuperare</span><b>' + n(r.res) + ' h</b></div>' + hint;
+    el.innerHTML = '<div class="result-row"><span class="muted">Non goduto</span><b>' + hmTxt(r.hrs) + '</b></div>' +
+      '<div class="result-row"><span class="muted">Recuperato</span><b>' + hmTxt(r.rec) + '</b></div>' +
+      '<div class="result-row"><span class="muted">Da recuperare</span><b>' + hmTxt(r.res) + '</b></div>' + hint;
   }
   (function () {
     var el = $('ripArr'); if (!el) return;
@@ -3871,6 +3911,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         renderAll('[data-profile="' + pr.id + '"]');
       }
       return;
+    } else if (b.dataset.wk !== undefined) {
+      /* turno "lavorato" del menu Turni: stessa regola della tabella (ore oltre il contratto = riposo non goduto) */
+      var OFW = null; try { OFW = window.__turniShifts(); } catch (e) {}
+      var wl = (OFW || []).filter(function (o) { return o.work && o.name === b.dataset.wk; })[0];
+      if (!wl) return;
+      p.days[sel] = workItems(wl.hrs, p, wl.name, items);
+      commit();
+      maybeClose();
     } else if (b.dataset.type) {
       var t = b.dataset.type;
       if (COMBO.indexOf(t) >= 0) {
@@ -3889,6 +3937,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       } else {
         if (items && items.length === 1 && items[0].type === t) { maybeClose(); return; }
         p.days[sel] = [newItem(t)];
+        var cuP = state.custom.filter(function (x) { return x.id === t; })[0];
+        if (cuP && /orario\s*pieno/i.test(cuP.name)) p.days[sel] = pienoItems(p, items);
       }
       commit('[data-type="' + t + '"]');
       maybeClose();
@@ -4069,6 +4119,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return (H.bsm != null && start * 60 >= H.bsm) ? 'pomeriggio' : 'mattina';
   }
   function itemsFromShift(S, sh, c, prof) {
+    var r = itemsFromShift0(S, sh, c, prof);
+    if (r && r[0] && r[0].type === 'lavoro' && (sh.work || /orario\s*pieno/.test(nameKey(sh.name)))) r[0].via = cleanName(sh.name);
+    return r;
+  }
+  function itemsFromShift0(S, sh, c, prof) {
     var nm = nameKey(sh.name);
     if (sh.kind === 'main' || sh.kind === 'work') return [{ type: 'lavoro' }];
     if (sh.kind !== 'sec') return null;
@@ -4077,7 +4132,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (!Nw || Nw === Hc) return [{ type: 'lavoro' }];
       if (Nw < Hc) return [{ type: 'lavoro', hours: Nw }];
       var rnx = ensureCustom('Riposo non goduto', '#E6A23C');
-      return rnx ? [{ type: 'lavoro' }, { type: rnx, hours: Nw - Hc, ex: true }] : [{ type: 'lavoro' }];
+      return rnx ? [{ type: 'lavoro' }, { type: rnx, hours: r60(Nw - Hc), ex: true }] : [{ type: 'lavoro' }];
     }
     var partial = !!(sh.ask || sh.fix), h = c.h || sh.fix;
     if (/ferie/.test(nm)) {
@@ -4088,8 +4143,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (/^rol/.test(nm)) return [{ type: 'rol', hours: nearestHours(h) }];
     if (/permess/.test(nm)) return [{ type: 'permesso', hours: nearestHours(h) }];
     if (/malatt/.test(nm)) { var id = ensureCustom('Malattia', '#DC4C4C'); return id ? [{ type: id }] : null; }
-    if (/orario\s*pieno/.test(nm)) {  /* 7 h lavorate + 1 h di riposo non goduto */
-      var rn = ensureCustom('Riposo non goduto', '#E6A23C');
+    if (/orario\s*pieno/.test(nm)) {  /* orario pieno = 8 h: le ore oltre il contratto vanno nel riposo non goduto */
+      var rn = ensureCustom('Riposo non goduto', '#E6A23C'), Hp = Number(prof && prof.hours) || 8;
+      if (rn && Hp < 8) return [{ type: 'lavoro' }, { type: rn, hours: r60(8 - Hp), ex: true }];
       return rn ? [{ type: 'lavoro' }, { type: rn, hours: 1 }] : [{ type: 'lavoro' }];
     }
     var hh = partial && Number(h) > 0 ? Number(h) : 0, hrly = sh.cnt ? sh.cnt === 'hours' : !!sh.ask;
@@ -4100,6 +4156,38 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var nid = ensureCustom(cleanName(sh.name), pal[state.custom.length % pal.length]);
     if (nid) { state.custom.forEach(function (c) { if (c.id === nid) c.hourly = hrly; }); var cn = { type: nid }; if (hh) cn.hours = hh; return [cn]; }
     return null;
+  }
+  function workItems(Nw, prof, name, old) {
+    var Hc = Number(prof && prof.hours) || 8, r; Nw = Number(Nw) || 0;
+    var wasR = !!(old && old.some(function (x) { return x.type === 'riposo'; }));
+    if (wasR && (!Nw || Nw >= Hc)) { r = [{ type: 'lavoro' }]; if (name) r[0].via = cleanName(name); return r; }  /* riposo sostituito: contano solo le 4 ore del conteggio settimanale */
+    if (!Nw || Math.abs(Nw - Hc) < 1e-6) r = [{ type: 'lavoro' }];
+    else if (Nw < Hc) r = [{ type: 'lavoro', hours: Nw }];
+    else { var rnx = ensureCustom('Riposo non goduto', '#E6A23C'); r = rnx ? [{ type: 'lavoro' }, { type: rnx, hours: r60(Nw - Hc), ex: true }] : [{ type: 'lavoro' }]; }
+    if (name) r[0].via = cleanName(name);
+    return r;
+  }
+  /* Orario pieno = 8 h: giornata di lavoro, le ore oltre il contratto vanno nel riposo non goduto */
+  function pienoItems(prof, old) {
+    if (old && old.some(function (x) { return x.type === 'riposo'; })) return [{ type: 'lavoro', via: 'Orario pieno' }];
+    var rn = ensureCustom('Riposo non goduto', '#E6A23C'), Hp = Number(prof && prof.hours) || 8;
+    if (!rn) return [{ type: 'lavoro', via: 'Orario pieno' }];
+    if (Hp < 8) return [{ type: 'lavoro', via: 'Orario pieno' }, { type: rn, hours: r60(8 - Hp), ex: true }];
+    return [{ type: 'lavoro', via: 'Orario pieno' }, { type: rn, hours: 1 }];
+  }
+  /* giorno che passa da riposo (mezza giornata) a lavorato: le ore del riposo diventano riposo non goduto */
+  function carryEx(items, old, prof) {
+    if (!items || !items.length || items[0].type !== 'lavoro' || items[0].hours || !old || !old.length) return items;
+    if (items.length > 1 && !items[1].ex) return items;
+    if (items.length > 1 && old.some(function (x) { return x.type === 'riposo'; })) { var rn2 = ensureCustom('Riposo non goduto', '#E6A23C'); if (rn2) return [items[0], { type: rn2, hours: 4, ex: true }]; }
+    if (items.length > 1) { if (old.length === 2 && old[0].type === 'lavoro' && old[1].ex && Math.abs((Number(old[1].hours) || 0) - 4) < 1e-6) return [items[0], Object.assign({}, old[1])]; return items; }
+    var rnIds = {}; state.custom.forEach(function (c) { if (/^riposo non goduto$/i.test(c.name || '')) rnIds[c.id] = 1; });
+    if (old.length === 2 && old[0].type === 'lavoro' && old[1].ex && rnIds[old[1].type]) return old.map(function (x) { return Object.assign({}, x); });
+    if (old.some(function (x) { return x.type === 'riposo'; })) {
+      var H = Number(prof && prof.hours) || 8, rn = ensureCustom('Riposo non goduto', '#E6A23C');
+      if (rn) return [{ type: 'lavoro' }, { type: rn, hours: 4, ex: true }];
+    }
+    return items;
   }
   function itemsFromCell(S, c, prof) {
     var sh = S.shifts.filter(function (x) { return x.id === c.s; })[0];
@@ -4118,6 +4206,19 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
   /* Un giorno si compila (o si aggiorna) solo se è vuoto oppure contiene ancora esattamente quello che
      era stato scritto in automatico. Se lo cambi o lo cancelli tu, non viene più toccato. */
+  /* ogni turno del menu Turni ha la sua voce nel registro, con le stesse impostazioni (conteggio a giorni o a ore) */
+  function ensureOfficial(shifts) {
+    var ch = false, palO = ['#5AA0F2', '#E6A23C', '#8E8AE6', '#4CB782', '#E36FA0', '#D9C24A'];
+    (shifts || []).forEach(function (sh) {
+      if (sh.kind !== 'sec' || sh.work) return;
+      var nmO = cleanName(sh.name); if (!nmO || /ferie|riposo|^rol|permess|malatt/.test(nameKey(nmO))) return;
+      var had = state.custom.length, idO = ensureCustom(nmO, palO[state.custom.length % palO.length]);
+      if (state.custom.length !== had) ch = true;
+      var hr = (sh.cnt || (sh.ask ? 'hours' : 'days')) === 'hours';
+      state.custom.forEach(function (c) { if (c.id === idO && !!c.hourly !== hr) { c.hourly = hr; ch = true; } });
+    });
+    return ch;
+  }
   function syncFromTurni() {
     if (!canAutoWrite()) return false;
     var S = window.__turniState && window.__turniState();
@@ -4125,7 +4226,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var tk = todayKey(), w = S.weekStart.split('-').map(Number), changed = false;
     /* Tipi del registro: solo quelli dei turni creati nel menu Turni; unisco i doppioni e tolgo quelli orfani non usati */
     if (S.shifts.length) {
-      var okN = {}; S.shifts.forEach(function (sh) { if (sh.kind === 'sec' && sh.cnt !== 'none' && !sh.work) okN[nameKey(cleanName(sh.name))] = 1; });
+      /* ogni turno del menu Turni ha la sua voce nel registro, con le stesse impostazioni (conteggio a giorni o a ore) */
+      if (ensureOfficial(S.shifts)) changed = true;
+      var okN = {}; S.shifts.forEach(function (sh) { if (sh.kind === 'sec' && !sh.work) okN[nameKey(cleanName(sh.name))] = 1; });
       var firstC = {}, remap = {};
       state.custom.forEach(function (c) { var k = nameKey(c.name); if (firstC[k]) remap[c.id] = firstC[k]; else firstC[k] = c.id; });
       if (Object.keys(remap).length) {
@@ -4145,7 +4248,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (!prof || !window.__attivi.has(prof.name)) return;
       var sch = (S.hours && S.hours.mode === 'cont') ? 'continuato' : 'spezzato';
       if (prof.schedule !== sch) { prof.schedule = sch; changed = true; }
-      var hv = Number(tp.hrs);
+      var hv = Number(tp.hrs); if (!(hv >= 1)) { var wm = Number(S.hours && S.hours.work); if (wm >= 60 && wm <= 720) hv = Math.round(wm) / 60; }
       if (isFinite(hv) && hv >= 1 && hv <= 12 && prof.hours !== hv) { prof.hours = hv; changed = true; }
       for (var d = 0; d < 7; d++) {
         var c = S.cells[tp.id + '|' + d];
@@ -4159,6 +4262,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
           continue;
         }
         if (k > tk && items.every(function (it) { return it.type === 'lavoro'; })) continue;
+        items = carryEx(items, prof.days[k], prof);
         var sig = JSON.stringify(items), cur = prof.days[k] ? JSON.stringify(prof.days[k]) : null;
         var prev = prof.auto ? prof.auto[k] : undefined;
         /* "Orario pieno": se il giorno ha solo Lavoro (o la vecchia voce "Orario pieno") lo aggiorno comunque con 7 h + 1 h di riposo non goduto */
@@ -4167,8 +4271,28 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
           var cu = state.custom.filter(function (x) { return x.id === it.type; })[0];
           return !!cu && /orario\s*pieno/i.test(cu.name);
         });
-        if (!legacy && (prev === undefined ? cur !== null : cur !== prev)) continue;
-        if (cur === sig) { if (prev === undefined) continue; else continue; }
+        /* giorno scritto a mano: resta, salvo che nei Turni cambi proprio quel giorno; se cambiano le ore del contratto ricalcolo le ore non godute */
+        var csig = JSON.stringify([c.s, c.x || null, c.h || null, c.r || null]), Hn = Number(prof.hours) || 8;
+        prof.src = prof.src || {};
+        var sr = prof.src[k], manual = !legacy && (prev === undefined ? cur !== null : cur !== prev);
+        if (manual) {
+          if (sr && sr.c !== csig) manual = false;
+          else {
+            if (!sr) { prof.src[k] = { c: csig, h: Hn }; changed = true; }
+            else if (Math.abs(sr.h - Hn) > 1e-6 && prof.days[k]) {
+              var cd = prof.days[k].map(function (x) { return Object.assign({}, x); }), exI = cd.filter(function (x) { return x.ex; })[0];
+              if (exI) {
+                var ne = items.filter(function (x) { return x.ex; })[0];
+                if (ne) exI.hours = ne.hours; else if (Math.abs((Number(exI.hours) || 0) - r60(sr.h / 2)) < 1e-6) exI.hours = r60(Hn / 2);
+                prof.days[k] = cd;
+              }
+              prof.src[k] = { c: csig, h: Hn }; changed = true;
+            }
+            if (manual) continue;
+          }
+        }
+        if (!sr || sr.c !== csig || Math.abs(sr.h - Hn) > 1e-6) { prof.src[k] = { c: csig, h: Hn }; changed = true; }
+        if (cur === sig) continue;
         prof.days[k] = items;
         prof.auto = prof.auto || {};
         prof.auto[k] = sig;
@@ -4341,6 +4465,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   /* una bozza assegnata diventa la settimana della pagina Turni quando arriva il suo lunedì */
   /* Turni assegnabili = solo quelli creati nel menu Turni: unisco i doppioni (stesso nome) e ripulisco i riferimenti a turni inesistenti */
+  function nkS(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()}
   function dedupShifts(o){
     try{
       if(!o||!Array.isArray(o.shifts))return;
@@ -4533,6 +4658,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     })(0);
   })();
   setTimeout(function(){try{window.dispatchEvent(new Event('turni-ready'))}catch(e){}},0);
+  /* elenco ufficiale dei turni (menu Turni): le altre pagine usano solo questi */
+  window.__turniShifts=function(){
+    try{return (S.shifts||[]).filter(function(s){return s.kind==='sec'}).map(function(s){
+      if(s.work)return {name:s.name,work:true,hrs:Number(s.hrs)||0,sub:'Giornata lavorata · '+(s.hrs?s.hrs+(s.hrs===1?' ora':' ore'):'come da contratto')};
+      var lk=dotLooks()[s.id]||{};
+      return {name:s.name,c1:lk.c1,c2:lk.c2||null,fixed:!!lk.fixed,cnt:s.cnt||(s.ask?'hours':'days'),sub:(s.fix?s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Scegli le ore':'Tutta la giornata'))+' · conta in '+((s.cnt||(s.ask?'hours':'days'))==='hours'?'ore':'giorni')}})}catch(e){return null}
+  };
   window.__turniOpen=function(v){try{openSheet(v,v==='import'?{home:true}:null)}catch(e){}};
   var KNOWN='turni-known-v1';
   (function(){try{if(localStorage.getItem(KNOWN)===null)localStorage.setItem(KNOWN,JSON.stringify((S&&S.people||[]).map(function(p){return String(p.name).toLowerCase()})))}catch(e){}})();
@@ -5256,7 +5388,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }catch(e){}
   }
   function renderAll(){spAuto();renderTop();renderPills();renderDay();renderSum()}
-  function commit(){if(DRAFT&&DR)DR.asg=false;cleanTempKeys();save();renderAll()}
+  function commit(){if(DRAFT&&DR)DR.asg=false;cleanTempKeys();dedupShifts(S);save();renderAll()}
 
   /* ---------- dati per la stampa (stessa struttura del foglio Excel) ---------- */
   function printDays(){
@@ -5504,7 +5636,43 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return '<div class="sh">'+
       '<h2>'+title+'</h2><button class="x" type="button" data-act="close" aria-label="Chiudi">Chiudi</button></div>';
   }
-  function sw(s){return '<i class="sw" style="background:'+colorVar(s)+'"></i>'}
+  /* colore del pallino dei turni secondari: scelto da te, altrimenti automatico e sempre diverso dagli altri */
+  var DOT_SOLID=['#E5484D','#D6479A','#3DD6F5','#A3D63C','#B07A4A','#4B5BD6','#F2F2F2','#2E7D32'];
+  var DOT_FIX=['#46C9A0','#F2A65A','#A596F5','#F6E58D','#5AA0F2','#8D9AA8'];
+  var DOT_BUILTIN=[[/ferie/,'#F2A65A'],[/riposo/,'#F6E58D'],[/^rol/,'#5AA0F2'],[/permess/,'#A596F5']];
+  var DOT_CANDS=null;
+  function dotBuiltin(s){var k=nkS(s.name);for(var i=0;i<DOT_BUILTIN.length;i++)if(DOT_BUILTIN[i][0].test(k))return DOT_BUILTIN[i][1];return null}
+  function dotCands(){
+    if(DOT_CANDS)return DOT_CANDS;
+    var all=DOT_SOLID.concat(DOT_FIX),rgb=function(h){return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16)})},pr=[];
+    for(var a=0;a<all.length;a++)for(var b=a+1;b<all.length;b++){var x=rgb(all[a]),y=rgb(all[b]);pr.push({c1:all[a],c2:all[b],d:Math.pow(x[0]-y[0],2)+Math.pow(x[1]-y[1],2)+Math.pow(x[2]-y[2],2),k:pr.length})}
+    pr.sort(function(p,q){return q.d-p.d||p.k-q.k});
+    DOT_CANDS=DOT_SOLID.map(function(c){return {c1:c}}).concat(pr.map(function(p){return {c1:p.c1,c2:p.c2}}));
+    return DOT_CANDS;
+  }
+  function dotKey(l){return l.c1+'|'+(l.c2||'')}
+  function dotLooks(){
+    var out={},used={};
+    S.shifts.forEach(function(s){if(s.kind!=='sec')return;if(s.work){out[s.id]={c1:'#46C9A0'};return}var b=dotBuiltin(s);if(b){out[s.id]={c1:b,fixed:true};return}if(s.col){out[s.id]={c1:s.col,c2:s.col2||null};used[dotKey(out[s.id])]=1}});
+    var cands=dotCands(),ci=0;
+    S.shifts.forEach(function(s){if(s.kind!=='sec'||out[s.id])return;while(ci<cands.length&&used[dotKey(cands[ci])])ci++;var c=cands[ci]||{c1:'#8D9AA8'};ci++;out[s.id]=c;used[dotKey(c)]=1});
+    return out;
+  }
+  function dotBg(l){return l.c2?'linear-gradient(90deg,'+l.c1+' 50%,'+l.c2+' 50%)':l.c1}
+  function sw(s){
+    if(s.kind==='sec'){var l=dotLooks()[s.id];if(l)return '<i class="sw" style="background:'+dotBg(l)+';border-radius:50%"></i>'}
+    return '<i class="sw" style="background:'+colorVar(s)+'"></i>';
+  }
+  function colBlock(s){
+    var all=DOT_SOLID.concat(DOT_FIX);
+    function row(act,cur,none){return '<div class="csws">'+(none?'<button type="button" class="csw'+(!cur?' on':'')+'" data-act="'+act+'" data-c="auto" title="'+(act==='colp'?'Automatico':'Nessuno')+'" style="background:transparent">✕</button>':'')+all.map(function(c){return '<button type="button" class="csw'+(cur===c?' on':'')+'" data-act="'+act+'" data-c="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>'}).join('')+'</div>'}
+    return '<div class="lbl" style="margin-top:12px">Colore del pallino</div>'+row('colp',ctx.c1,true)+'<div class="lbl" style="margin-top:8px">Secondo colore (facoltativo, pallino diviso a metà)</div>'+row('colp2',ctx.c2,true);
+  }
+  function refreshCols(){
+    [['colp',ctx.c1],['colp2',ctx.c2]].forEach(function(p){
+      var root=CTXR||document;[].forEach.call(root.querySelectorAll('[data-act="'+p[0]+'"]'),function(el){var c=el.dataset.c;el.classList.toggle('on',(!p[1]&&c==='auto')||p[1]===c)});
+    });
+  }
   function byTime(a,b){return smin(a)-smin(b)}
 
   function weekCtl(){
@@ -5594,7 +5762,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       h+='<div class="pcard"><div class="top"><span class="nm"><b>'+esc(p.name)+'</b></span></div>'+
         '<div class="pf"><label>Contratto<select data-pf="contract" data-id="'+p.id+'">'+optsOf(CONTRACTS,p.contract||'full')+'</select></label>'+
         '<label>Sesso<select data-pf="sex" data-id="'+p.id+'">'+optsOf(SEXES,p.sex||'')+'</select></label>'+
-        '<label>Ore di lavoro al giorno<input type="number" inputmode="decimal" min="1" max="12" step="0.5" data-pf="hrs" data-id="'+p.id+'" value="'+(p.hrs||(window.__presHoursOf&&window.__presHoursOf(p.name))||8)+'" style="width:100%"></label>'+
+        '<label>Ore di lavoro al giorno<input type="text" inputmode="decimal" data-pf="hrs" data-id="'+p.id+'" value="'+hmFmt(p.hrs||(window.__presHoursOf&&window.__presHoursOf(p.name))||8)+'" style="width:100%"></label>'+
         '<label class="ck"><input type="checkbox" data-pf="keys" data-id="'+p.id+'"'+(p.keys?' checked':'')+'><span>Chiavi</span></label>'+
         '<label class="ck"><input type="checkbox" data-pf="hc" data-id="'+p.id+'"'+(p.hc?' checked':'')+'><span>No1</span></label></div>'+
         '<div class="pact"><button class="btn sm" type="button" data-act="ren" data-id="'+p.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="delp" data-id="'+p.id+'">Elimina</button></div></div>';
@@ -5754,13 +5922,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         '<label class="chk" style="margin-top:10px"><input id="rnrep" type="checkbox"'+(s.norep?'':' checked')+'>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label>'+
         '<label class="chk" style="margin-top:8px"><input id="rnas" type="checkbox"'+(s.assoc?' checked':'')+'>Associabile (insieme a un turno principale)</label>'+
         '<div style="margin-top:8px"><label class="f">Registro presenze<select id="rncnt">'+op('days','Conta in giorni',cv)+op('hours','Conta in ore',cv)+op('none','Non contare',s.cnt==='none'?'none':cv)+'</select></label></div>';
+      if(ctx.c1===undefined){ctx.c1=s.col||null;ctx.c2=s.col2||null}
+      if(!s.work&&!dotBuiltin(s))h+=colBlock(s);
     }
     return h+'<div style="margin-top:14px;display:flex;gap:8px"><button class="btn" type="button" data-act="go" data-v="turni" style="flex:1">Annulla</button><button class="btn pri" type="button" data-act="saverens" style="flex:1">Salva</button></div>';
   }
   function saveRenShift(){
     var s=S.shifts.find(function(x){return x.id===ctx.sid}),n=$('#rns').value.trim();
     if(!s)return;
+    if(s.kind==='sec'&&ctx.c1!==undefined){if(ctx.c1){s.col=ctx.c1;if(ctx.c2&&ctx.c2!==ctx.c1)s.col2=ctx.c2;else delete s.col2}else{delete s.col;delete s.col2}}
     if(!n){toast('Il nome non può essere vuoto');return}
+    if(s.kind==='sec'&&S.shifts.some(function(x){return x.id!==s.id&&x.kind==='sec'&&nkS(x.name)===nkS(n)})){toast('Esiste già un turno con questo nome');return}
     var old=s.name,oldCnt=s.cnt;
     if(s.kind==='main'){
       var tm=$('#rnst')?$('#rnst').value:'';
@@ -6772,6 +6944,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       S.shifts.push({id:uid(),name:name,kind:'main',time:hhmm(toMin(tm)),c:c,single:$('#nsg').checked});
     }else{
       if(!name){toast('Scrivi il nome del turno');$('#ns').focus();return}
+      if(S.shifts.some(function(x){return x.kind==='sec'&&nkS(x.name)===nkS(name)})){toast('Esiste già un turno con questo nome');return}
       var dv=$('#ndur')?$('#ndur').value:'all';ns={id:uid(),name:name,kind:'sec'};
       if($('#nwk')&&$('#nwk').value==='yes'){ns.work=true;ns.hrs=Number($('#nwh').value)||0}
       else if(dv==='ask')ns.ask=ROL;else if(dv!=='all')ns.fix=Number(dv);
@@ -6790,6 +6963,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     p.name=n;commit();closeSheet();toast('Nome aggiornato');
   }
 
+  /* ore del contratto come ore.minuti: 7.10 = 7 h 10 min (una sola cifra dopo il punto = decimale, 7.5 = 7 h 30) */
+  function hmParse(v){var m=String(v).trim().replace(',','.').match(/^(\d{1,2})(?:[.:](\d{1,2}))?$/);if(!m)return NaN;var h=Number(m[1]),f=m[2];if(f==null)return h;if(f.length===1)return h+Number('0.'+f);var mm=Number(f);return mm>59?NaN:Math.round((h+mm/60)*60)/60}
+  function hmFmt(x){x=Number(x)||0;var t=Math.round(x*60),h=Math.floor(t/60),m=t%60;return m?h+'.'+(m<10?'0':'')+m:String(h)}
   function holOf(d){try{return window.__holName?window.__holName(iso(dayDate(d))):''}catch(e){return ''}}
   function fnlShift(){
     var f=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+non\s+lavorato$/i.test(s.name)});
@@ -7012,7 +7188,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         var f=t.dataset.pf;
         if(f==='keys'){pp.keys=!!t.checked;commit();renderSheet();toast(pp.name+(pp.keys?' ha le chiavi':' non ha le chiavi'))}
         else if(f==='hc'){pp.hc=!!t.checked;commit();renderSheet();toast(pp.name+(pp.hc?': No1 attivo':': No1 disattivato'))}
-        else if(f==='hrs'){var hv=parseFloat(String(t.value).replace(',','.'));if(isFinite(hv)){pp.hrs=Math.min(12,Math.max(1,Math.round(hv*2)/2));commit();toast(pp.name+': '+pp.hrs+' ore al giorno')}}
+        else if(f==='hrs'){var hv=hmParse(t.value);if(isFinite(hv)){pp.hrs=Math.min(12,Math.max(1,hv));commit();toast(pp.name+': '+hmFmt(pp.hrs)+' ore al giorno')}}
         else{pp[f]=t.value;commit();toast(pp.name+': '+(f==='sex'?SEXES[t.value]:CONTRACTS[t.value]))}
       }
       return;
@@ -7093,6 +7269,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'tkset':doTkSet(b.dataset.id);break;
       case 'rens':openSheet('rensh',{sid:b.dataset.id});break;
       case 'saverens':saveRenShift();break;
+      case 'colp':ctx.c1=b.dataset.c==='auto'?null:b.dataset.c;if(!ctx.c1)ctx.c2=null;refreshCols();break;
+      case 'colp2':if(!ctx.c1){toast('Scegli prima il colore principale');break}ctx.c2=b.dataset.c==='auto'?null:b.dataset.c;refreshCols();break;
       case 'saveren':saveRename();break;
       case 'saveatt':var ai=$('#att-n');S.activity=ai?ai.value.trim().slice(0,40):'';save();toast('Attività salvata');closeSheet();break;
       case 'delp':arm(b,function(){deletePerson(b.dataset.id);renderSheet()});break;
