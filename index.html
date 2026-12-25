@@ -3298,6 +3298,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function todayKey() { return keyOf(new Date()); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function n(x) { return nf.format(x); }
+  function nh(x) { var m = Math.round(Math.abs(Number(x) || 0) * 60), h = Math.floor(m / 60), mm = m % 60; return (x < 0 ? '-' : '') + h + (mm ? ',' + (mm < 10 ? '0' : '') + mm : ''); }
   function r60(x) { return Math.round(Number(x) * 60) / 60; }
   function hmTxt(x) { var m = Math.round(Math.abs(Number(x) || 0) * 60), h = Math.floor(m / 60), mm = m % 60; return (x < 0 ? '-' : '') + (mm ? (h ? h + ' h ' : '') + mm + ' min' : h + ' h'); }
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -3613,7 +3614,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (items) {
       var H = p.hours, c = calc(items, H, state.custom);
       var hasType = function (t) { return items.some(function (it) { return it.type === t; }); };
-      var rows = [['Ore lavorate', n(c.worked) + ' h']];
+      var rows = [['Ore lavorate', nh(c.worked) + ' h']];
       if (c.ferie) rows.push(['Ferie', n(c.ferie) + (c.ferie === 1 ? ' giorno' : ' giorni')]);
       if (c.riposo) rows.push(['Riposo settimanale', n(c.riposo) + ' giorni']);
       if (hasType('permesso')) rows.push(['Permesso', c.perm ? n(c.perm) + ' h' : 'scegli le ore']);
@@ -3651,7 +3652,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     $('calTitle').textContent = cap(fmtMonthName.format(new Date(y, m, 1)));
     var mpre = y + '-' + pad(m + 1), mt = totals(p, mpre);
     var marked = Object.keys(p.days).filter(function (k) { return k.indexOf(mpre) === 0; }).length;
-    $('calHours').innerHTML = n(mt.worked) + ' <span>h</span>';
+    $('calHours').innerHTML = nh(mt.worked) + ' <span>h</span>';
     $('calDays').textContent = 'giorni segnati: ' + marked;
     var offset = (new Date(y, m, 1).getDay() + 6) % 7;
     var dim = new Date(y, m + 1, 0).getDate();
@@ -3725,7 +3726,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     $('sumWho').textContent = p.name;
     var rows = [
       ['Giornate lavorate', n(a.worked / H), n(b.worked / H)],
-      ['Ore lavorate', n(a.worked), n(b.worked)],
+      ['Ore lavorate', nh(a.worked), nh(b.worked)],
       ['Ferie (giorni)', n(a.ferie), n(b.ferie)],
       ['Permessi (ore)', n(a.perm), n(b.perm)],
       ['ROL (ore)', n(a.rol), n(b.rol)],
@@ -3749,7 +3750,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       $('allTable').innerHTML = '<thead><tr><th scope="col">Persona</th><th scope="col">Ore</th><th scope="col">Ferie</th><th scope="col">Perm.</th><th scope="col">ROL</th><th scope="col">Riposi</th></tr></thead><tbody>' +
         state.profiles.map(function (pr) {
           var t = totals(pr, mp);
-          return '<tr><th scope="row">' + esc(pr.name) + '</th><td>' + n(t.worked) + '</td><td>' + n(t.ferie) + '</td><td>' + n(t.perm) + '</td><td>' + n(t.rol) + '</td><td>' + n(t.riposo / 0.5) + '</td></tr>';
+          return '<tr><th scope="row">' + esc(pr.name) + '</th><td>' + nh(t.worked) + '</td><td>' + n(t.ferie) + '</td><td>' + n(t.perm) + '</td><td>' + n(t.rol) + '</td><td>' + n(t.riposo / 0.5) + '</td></tr>';
         }).join('') + '</tbody>';
     }
   }
@@ -3772,9 +3773,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function ripArretrato(p) {
     if (!p || !p.days) return null;
     var adj = adjOf(p), rec = 0;
-    var recIds = {}, ngIds = {}, acc = 0; state.custom.forEach(function (c) { if (/recuper/i.test(c.name || '')) recIds[c.id] = 1; if (/^riposo non goduto$/i.test(c.name || '')) ngIds[c.id] = 1; });
+    var recIds = {}, ngIds = {}, acc = 0; state.custom.forEach(function (c) { if (/recuper/i.test(c.name || '')) recIds[c.id] = 1; if (/non goduto/i.test(c.name || '')) ngIds[c.id] = 1; });
     Object.keys(p.days).forEach(function (k) {
-      (p.days[k] || []).forEach(function (it) { if (recIds[it.type]) rec += Number(it.hours) || Number(p.hours) || 8; if (ngIds[it.type]) acc += Number(it.hours) || 1; });
+      (p.days[k] || []).forEach(function (it) { if (recIds[it.type]) rec += Number(it.hours) || Number(p.hours) || 8; if (ngIds[it.type]) acc += Number(it.hours) || 4; });
     });
     if ((Number(p.hours) || 8) <= 4) { var r0 = Math.max(0, adj + acc - rec); return { n: 0, hrs: adj + acc, rec: rec, res: r0 }; }
     var wk = {}, today = todayKey();
@@ -3803,8 +3804,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       else if (o.r > 1) extra = o.r - 1;
       bal = Math.max(0, bal + miss - extra);
     });
-    var tot = bal * 4 + adj + acc;
-    return { n: bal, hrs: tot, rec: rec, res: Math.max(0, tot - rec) };
+    var tot = adj + acc;  /* niente riposo mancante automatico: conta solo cio' che segni (turni, rettifiche) */
+    return { n: 0, hrs: tot, rec: rec, res: Math.max(0, tot - rec) };
   }
   function ripMig() {}
   window.__ripAvail = function (name) {
@@ -4084,7 +4085,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     name = cleanName(String(name || ''));
     if (!name) return 'pieno';
     var nm = nameKey(name);
-    if (/ferie|riposo|^rol|permess|malatt/.test(nm)) return 'gia';
+    if (/ferie|riposo|^rol|permess|malatt/.test(nm) && !/non goduto/.test(nm)) return 'gia';
     var pal = ['#5AA0F2', '#E6A23C', '#8E8AE6', '#4CB782', '#E36FA0', '#D9C24A'];
     var had = state.custom.some(function (c) { return nameKey(c.name) === nm; });
     var id = ensureCustom(name, pal[state.custom.length % pal.length]);
@@ -4139,14 +4140,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if (!partial) return [{ type: 'ferie' }];
       var it = { type: 'ferie_mezza' }, pt = partOf(S, c, prof); if (pt) it.part = pt; return [it];
     }
-    if (/riposo/.test(nm)) { var r = { type: 'riposo' }, p2 = partOf(S, c, prof); if (p2) r.part = p2; return [r]; }
+    if (/riposo/.test(nm) && !/non goduto/.test(nm)) { var r = { type: 'riposo' }, p2 = partOf(S, c, prof); if (p2) r.part = p2; return [r]; }
     if (/^rol/.test(nm)) return [{ type: 'rol', hours: nearestHours(h) }];
     if (/permess/.test(nm)) return [{ type: 'permesso', hours: nearestHours(h) }];
     if (/malatt/.test(nm)) { var id = ensureCustom('Malattia', '#DC4C4C'); return id ? [{ type: id }] : null; }
     if (/orario\s*pieno/.test(nm)) {  /* orario pieno = 8 h: le ore oltre il contratto vanno nel riposo non goduto */
       var rn = ensureCustom('Riposo non goduto', '#E6A23C'), Hp = Number(prof && prof.hours) || 8;
       if (rn && Hp < 8) return [{ type: 'lavoro' }, { type: rn, hours: r60(8 - Hp), ex: true }];
-      return rn ? [{ type: 'lavoro' }, { type: rn, hours: 1 }] : [{ type: 'lavoro' }];
+      return [{ type: 'lavoro' }];
     }
     var hh = partial && Number(h) > 0 ? Number(h) : 0, hrly = sh.cnt ? sh.cnt === 'hours' : !!sh.ask;
     if (sh.cnt === 'none') return null;
@@ -4160,7 +4161,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function workItems(Nw, prof, name, old) {
     var Hc = Number(prof && prof.hours) || 8, r; Nw = Number(Nw) || 0;
     var wasR = !!(old && old.some(function (x) { return x.type === 'riposo'; }));
-    if (wasR && (!Nw || Nw >= Hc)) { r = [{ type: 'lavoro' }]; if (name) r[0].via = cleanName(name); return r; }  /* riposo sostituito: contano solo le 4 ore del conteggio settimanale */
     if (!Nw || Math.abs(Nw - Hc) < 1e-6) r = [{ type: 'lavoro' }];
     else if (Nw < Hc) r = [{ type: 'lavoro', hours: Nw }];
     else { var rnx = ensureCustom('Riposo non goduto', '#E6A23C'); r = rnx ? [{ type: 'lavoro' }, { type: rnx, hours: r60(Nw - Hc), ex: true }] : [{ type: 'lavoro' }]; }
@@ -4169,14 +4169,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   /* Orario pieno = 8 h: giornata di lavoro, le ore oltre il contratto vanno nel riposo non goduto */
   function pienoItems(prof, old) {
-    if (old && old.some(function (x) { return x.type === 'riposo'; })) return [{ type: 'lavoro', via: 'Orario pieno' }];
     var rn = ensureCustom('Riposo non goduto', '#E6A23C'), Hp = Number(prof && prof.hours) || 8;
     if (!rn) return [{ type: 'lavoro', via: 'Orario pieno' }];
     if (Hp < 8) return [{ type: 'lavoro', via: 'Orario pieno' }, { type: rn, hours: r60(8 - Hp), ex: true }];
-    return [{ type: 'lavoro', via: 'Orario pieno' }, { type: rn, hours: 1 }];
+    return [{ type: 'lavoro', via: 'Orario pieno' }];
   }
   /* giorno che passa da riposo (mezza giornata) a lavorato: le ore del riposo diventano riposo non goduto */
   function carryEx(items, old, prof) {
+    return items;  /* nessun riposo non goduto automatico: ogni turno conta solo cio' per cui e' stato creato */
     if (!items || !items.length || items[0].type !== 'lavoro' || items[0].hours || !old || !old.length) return items;
     if (items.length > 1 && !items[1].ex) return items;
     if (items.length > 1 && old.some(function (x) { return x.type === 'riposo'; })) { var rn2 = ensureCustom('Riposo non goduto', '#E6A23C'); if (rn2) return [items[0], { type: rn2, hours: 4, ex: true }]; }
@@ -4211,7 +4211,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var ch = false, palO = ['#5AA0F2', '#E6A23C', '#8E8AE6', '#4CB782', '#E36FA0', '#D9C24A'];
     (shifts || []).forEach(function (sh) {
       if (sh.kind !== 'sec' || sh.work) return;
-      var nmO = cleanName(sh.name); if (!nmO || /ferie|riposo|^rol|permess|malatt/.test(nameKey(nmO))) return;
+      var nmO = cleanName(sh.name); if (!nmO || (/ferie|riposo|^rol|permess|malatt/.test(nameKey(nmO)) && !/non goduto/.test(nameKey(nmO)))) return;
       var had = state.custom.length, idO = ensureCustom(nmO, palO[state.custom.length % palO.length]);
       if (state.custom.length !== had) ch = true;
       var hr = (sh.cnt || (sh.ask ? 'hours' : 'days')) === 'hours';
@@ -5639,7 +5639,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* colore del pallino dei turni secondari: scelto da te, altrimenti automatico e sempre diverso dagli altri */
   var DOT_SOLID=['#E5484D','#D6479A','#3DD6F5','#A3D63C','#B07A4A','#4B5BD6','#F2F2F2','#2E7D32'];
   var DOT_FIX=['#46C9A0','#F2A65A','#A596F5','#F6E58D','#5AA0F2','#8D9AA8'];
-  var DOT_BUILTIN=[[/ferie/,'#F2A65A'],[/riposo/,'#F6E58D'],[/^rol/,'#5AA0F2'],[/permess/,'#A596F5']];
+  var DOT_BUILTIN=[[/ferie/,'#F2A65A'],[/riposo(?!.*non goduto)/,'#F6E58D'],[/^rol/,'#5AA0F2'],[/permess/,'#A596F5']];
   var DOT_CANDS=null;
   function dotBuiltin(s){var k=nkS(s.name);for(var i=0;i<DOT_BUILTIN.length;i++)if(DOT_BUILTIN[i][0].test(k))return DOT_BUILTIN[i][1];return null}
   function dotCands(){
@@ -5762,7 +5762,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       h+='<div class="pcard"><div class="top"><span class="nm"><b>'+esc(p.name)+'</b></span></div>'+
         '<div class="pf"><label>Contratto<select data-pf="contract" data-id="'+p.id+'">'+optsOf(CONTRACTS,p.contract||'full')+'</select></label>'+
         '<label>Sesso<select data-pf="sex" data-id="'+p.id+'">'+optsOf(SEXES,p.sex||'')+'</select></label>'+
-        '<label>Ore di lavoro al giorno<input type="text" inputmode="decimal" data-pf="hrs" data-id="'+p.id+'" value="'+hmFmt(p.hrs||(window.__presHoursOf&&window.__presHoursOf(p.name))||8)+'" style="width:100%"></label>'+
+        (function(){var tt=Math.round((p.hrs||(window.__presHoursOf&&window.__presHoursOf(p.name))||((S.hours&&S.hours.work)?S.hours.work/60:0)||8)*60),hh=Math.floor(tt/60),mm=tt%60;
+          return '<div class="hrsbox" style="grid-column:1/-1"><label>Ore di lavoro al giorno</label><div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="numeric" min="0" max="12" step="1" data-pf="hrsh" data-id="'+p.id+'" value="'+hh+'" style="width:5em"><span>ore</span><input type="number" inputmode="numeric" min="0" max="59" step="1" data-pf="hrsm" data-id="'+p.id+'" value="'+mm+'" style="width:5em"><span>minuti</span></div></div>'})()+
         '<label class="ck"><input type="checkbox" data-pf="keys" data-id="'+p.id+'"'+(p.keys?' checked':'')+'><span>Chiavi</span></label>'+
         '<label class="ck"><input type="checkbox" data-pf="hc" data-id="'+p.id+'"'+(p.hc?' checked':'')+'><span>No1</span></label></div>'+
         '<div class="pact"><button class="btn sm" type="button" data-act="ren" data-id="'+p.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="delp" data-id="'+p.id+'">Elimina</button></div></div>';
@@ -7188,7 +7189,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         var f=t.dataset.pf;
         if(f==='keys'){pp.keys=!!t.checked;commit();renderSheet();toast(pp.name+(pp.keys?' ha le chiavi':' non ha le chiavi'))}
         else if(f==='hc'){pp.hc=!!t.checked;commit();renderSheet();toast(pp.name+(pp.hc?': No1 attivo':': No1 disattivato'))}
-        else if(f==='hrs'){var hv=hmParse(t.value);if(isFinite(hv)){pp.hrs=Math.min(12,Math.max(1,hv));commit();toast(pp.name+': '+hmFmt(pp.hrs)+' ore al giorno')}}
+        else if(f==='hrsh'||f==='hrsm'){var bx=t.closest('.hrsbox'),h1=Math.min(12,Math.max(0,Math.floor(Number(bx.querySelector('[data-pf=hrsh]').value)||0))),m1=Math.min(59,Math.max(0,Math.floor(Number(bx.querySelector('[data-pf=hrsm]').value)||0))),tv=Math.round((h1+m1/60)*60)/60;if(tv>=1&&tv<=12){pp.hrs=tv;commit();toast(pp.name+': '+h1+' ore e '+m1+' minuti al giorno')}else toast('Orario non valido (da 1 a 12 ore)')}
         else{pp[f]=t.value;commit();toast(pp.name+': '+(f==='sex'?SEXES[t.value]:CONTRACTS[t.value]))}
       }
       return;
