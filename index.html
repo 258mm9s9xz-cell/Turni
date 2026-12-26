@@ -2186,7 +2186,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var a = document.createElement('a');
     a.className = 'link';
     a.href = item.url;
+    a.target = '_blank';
     a.rel = 'noopener noreferrer';
+    /* PWA su iPhone: apre il link direttamente in Safari (fuori dall'app) */
+    a.addEventListener('click', function (ev) {
+      try {
+        if (window.navigator.standalone === true && /^https?:\/\//i.test(item.url)) {
+          ev.preventDefault();
+          window.location.href = 'x-safari-' + item.url;
+        }
+      } catch (e) {}
+    });
     var g = document.createElement('span');
     g.className = 'globe';
     if (okImg(img)) {
@@ -3440,10 +3450,22 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var pr = CC_PAIRS[n - CC_SOLID.length];
     return pr ? { c1: pr.c1, c2: pr.c2 } : { c1: c.color };
   }
+  function builtinLabel(t, d) {
+    try {
+      var L = window.__turniShifts && window.__turniShifts(), want = t === 'ferie_mezza' ? 'ferie' : t;
+      for (var q = 0; L && q < L.length; q++) {
+        var o = L[q]; if (o.work || o.bt !== want) continue;
+        if (t === 'ferie' && o.partial) continue;
+        if (t === 'ferie_mezza' && !o.partial) continue;
+        return cleanName(o.name) || d;
+      }
+    } catch (e) {}
+    return d;
+  }
   function info(t) {
     if (has(TYPES, t)) {
       var T = TYPES[t];
-      return { label: T.label, sub: T.sub, tag: T.tag, cls: ' c-' + T.color, style: '', half: !!T.half, combo: !!T.combo };
+      return { label: builtinLabel(t, T.label), sub: T.sub, tag: T.tag, cls: ' c-' + T.color, style: '', half: !!T.half, combo: !!T.combo };
     }
     var c = findCustom(t);
     if (!c) return { label: 'Opzione eliminata', sub: '', tag: '?', cls: ' c-nonlav', style: '', half: false, combo: false };
@@ -4163,7 +4185,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return r;
   }
   function itemsFromShift0(S, sh, c, prof) {
-    var nm = nameKey(sh.name);
+    var nm = nameKey(sh.name), bt = sh.bt && sh.bt !== '-' ? sh.bt : '';
     if (sh.kind === 'main' || sh.kind === 'work') return [{ type: 'lavoro' }];
     if (sh.kind !== 'sec') return null;
     if (sh.work) {   /* giornata lavorata a ore: le ore oltre l'orario del dipendente vanno nel riposo non goduto */
@@ -4174,14 +4196,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return rnx ? [{ type: 'lavoro' }, { type: rnx, hours: r60(Nw - Hc), ex: true }] : [{ type: 'lavoro' }];
     }
     var partial = !!(sh.ask || sh.fix), h = c.h || sh.fix;
-    if (/ferie/.test(nm)) {
+    if (bt === 'ferie' || (!bt && /ferie/.test(nm))) {
       if (!partial) return [{ type: 'ferie' }];
       var it = { type: 'ferie_mezza' }, pt = partOf(S, c, prof); if (pt) it.part = pt; return [it];
     }
-    if (/riposo/.test(nm) && !/non goduto/.test(nm)) { var r = { type: 'riposo' }, p2 = partOf(S, c, prof); if (p2) r.part = p2; return [r]; }
-    if (/^rol/.test(nm)) return [{ type: 'rol', hours: nearestHours(h) }];
-    if (/permess/.test(nm)) return [{ type: 'permesso', hours: nearestHours(h) }];
-    if (/malatt/.test(nm)) { var id = ensureCustom('Malattia', '#DC4C4C'); return id ? [{ type: id }] : null; }
+    if (bt === 'riposo' || (!bt && /riposo/.test(nm) && !/non goduto/.test(nm))) { var r = { type: 'riposo' }, p2 = partOf(S, c, prof); if (p2) r.part = p2; return [r]; }
+    if (bt === 'rol' || (!bt && /^rol/.test(nm))) return [{ type: 'rol', hours: nearestHours(h) }];
+    if (bt === 'permesso' || (!bt && /permess/.test(nm))) return [{ type: 'permesso', hours: nearestHours(h) }];
+    if (bt === 'malattia' || (!bt && /malatt/.test(nm))) { var id = ensureCustom('Malattia', '#DC4C4C'); return id ? [{ type: id }] : null; }
     if (/orario\s*pieno/.test(nm)) {  /* orario pieno = 8 h: le ore oltre il contratto vanno nel riposo non goduto */
       var rn = ensureCustom('Riposo non goduto', '#E6A23C'), Hp = Number(prof && prof.hours) || 8;
       if (rn && Hp < 8) return [{ type: 'lavoro' }, { type: rn, hours: r60(8 - Hp), ex: true }];
@@ -4249,7 +4271,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var ch = false, palO = ['#5AA0F2', '#E6A23C', '#8E8AE6', '#4CB782', '#E36FA0', '#D9C24A'];
     (shifts || []).forEach(function (sh) {
       if (sh.kind !== 'sec' || sh.work) return;
-      var nmO = cleanName(sh.name); if (!nmO || (/ferie|riposo|^rol|permess|malatt/.test(nameKey(nmO)) && !/non goduto/.test(nameKey(nmO)))) return;
+      var nmO = cleanName(sh.name); if (!nmO || (sh.bt && sh.bt !== '-') || (/ferie|riposo|^rol|permess|malatt/.test(nameKey(nmO)) && !/non goduto/.test(nameKey(nmO)))) return;
       var had = state.custom.length, idO = ensureCustom(nmO, palO[state.custom.length % palO.length]);
       if (state.custom.length !== had) ch = true;
       var hr = (sh.cnt || (sh.ask ? 'hours' : 'days')) === 'hours';
@@ -4510,6 +4532,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var seen={},map={},nk=function(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()},any=false;
       o.shifts=o.shifts.filter(function(s){
         if(!s||s.kind!=='sec')return true;
+        if(!s.work&&!s.bt){var bn=nk(s.name);s.bt=/ferie/.test(bn)?'ferie':(/riposo/.test(bn)&&!/non goduto/.test(bn))?'riposo':/^rol/.test(bn)?'rol':/permess/.test(bn)?'permesso':/malatt/.test(bn)?'malattia':'-'}
         var k=nk(s.name);
         if(seen[k]){map[s.id]=seen[k];any=true;return false}
         seen[k]=s.id;return true;
@@ -4701,7 +4724,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     try{return (S.shifts||[]).filter(function(s){return s.kind==='sec'}).map(function(s){
       if(s.work)return {name:s.name,work:true,hrs:Number(s.hrs)||0,sub:'Giornata lavorata · '+(s.hrs?s.hrs+(s.hrs===1?' ora':' ore'):'come da contratto')};
       var lk=dotLooks()[s.id]||{};
-      return {name:s.name,c1:lk.c1,c2:lk.c2||null,fixed:!!lk.fixed,cnt:s.cnt||(s.ask?'hours':'days'),sub:(s.fix?s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Scegli le ore':'Tutta la giornata'))+' · conta in '+((s.cnt||(s.ask?'hours':'days'))==='hours'?'ore':'giorni')}})}catch(e){return null}
+      return {name:s.name,bt:s.bt||'',partial:!!(s.ask||s.fix),c1:lk.c1,c2:lk.c2||null,fixed:!!lk.fixed,cnt:s.cnt||(s.ask?'hours':'days'),sub:(s.fix?s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Scegli le ore':'Tutta la giornata'))+' · conta in '+((s.cnt||(s.ask?'hours':'days'))==='hours'?'ore':'giorni')}})}catch(e){return null}
   };
   window.__turniOpen=function(v){try{openSheet(v,v==='import'?{home:true}:null)}catch(e){}};
   var KNOWN='turni-known-v1';
@@ -4950,12 +4973,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* chiavi temporanee: S.tkeys['idPersona|giorno']=true, solo per la settimana mostrata */
   function tkInit(){if(!S.tkeys||S.tkw!==S.weekStart){S.tkeys={};S.tkw=S.weekStart}}
   /* giorno di chiusura: qualcuno ha "Festivo non lavorato" e nessuno ha un turno principale o di lavoro, l'attivita' resta chiusa e le chiavi non servono */
+  var FNL=/festiv\w*\s+non\s+lavorat/i;
   function closedDay(d){
     var any=false,work=false;
     S.people.forEach(function(p){
       var c=S.cells[p.id+'|'+d],sh=c&&S.shifts.find(function(x){return x.id===c.s});
       if(!sh)return;
-      if(sh.kind==='sec'&&/^festivo\s+non\s+lavorato$/i.test(sh.name))any=true;
+      var sx=c&&c.x&&S.shifts.find(function(x){return x.id===c.x.s});
+      if((sh.kind==='sec'&&FNL.test(sh.name))||(sx&&sx.kind==='sec'&&FNL.test(sx.name)))any=true;
       else if(sh.kind==='main'||sh.kind==='work')work=true;
     });
     return any&&!work;
@@ -5991,7 +6016,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(!s.work)try{
         var same=function(nm){return S.shifts.some(function(x){return x!==s&&String(x.name).trim().toLowerCase()===String(nm).trim().toLowerCase()})};
         if(window.__presUntrack&&s.cnt==='none')window.__presUntrack(n);
-        if(s.cnt!=='none'&&window.__presTrack)window.__presTrack(n,s.cnt==='hours');
+        if(s.cnt!=='none'&&(!s.bt||s.bt==='-')&&window.__presTrack)window.__presTrack(n,s.cnt==='hours');
       }catch(e){}
     }
     commit();view='turni';renderSheet();toast('Turno aggiornato');
@@ -6255,6 +6280,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!MAN&&!SMPLIM.images)return h+'<p class="hint">Qui non posso inviare immagini a Claude. Riapri la pagina e riprova.</p>';
     var lim=MAN?{maxCount:5,mediaTypes:['image/jpeg','image/png','image/webp','image/gif']}:SMPLIM.images;
     if(isStale()){if(!imp.target)imp.target='new';h+='<label class="f">Per quale settimana?<select id="impwk"><option value="new"'+(imp.target==='new'?' selected':'')+'>Nuova settimana dal '+wkLabel(iso(planMonday()))+'</option><option value="cur"'+(imp.target==='cur'?' selected':'')+'>Settimana attuale dal '+wkLabel(S.weekStart)+'</option></select></label>'}
+    if(MAN)h+='<a class="btn pri" data-act="imp-goart" href="'+ARTIFACT_URL+'#turni-import" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%;box-sizing:border-box;margin-top:4px">Leggi la foto con Claude</a><p class="hint">Si apre Zero test su Claude: leggi la foto e applica i turni, che si copiano da soli. Poi torna qui: i turni vengono incollati e li importi con un tocco.</p>';
     h+='<div class="f">Foto o screenshot'+(lim.maxCount>1?' (anche più di una, fino a '+lim.maxCount+')':'')+
       '<label class="filebtn'+(imp.busy?' off':'')+'" for="imgf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'+(imp.urls.length?'Cambia':'Scegli')+'</label>'+
       '<input type="file" class="sr" id="imgf" accept="'+lim.mediaTypes.join(',')+',application/json,.json"'+(lim.maxCount>1?' multiple':'')+(imp.busy?' disabled':'')+'>'+
@@ -6470,6 +6496,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if(t&&t.indexOf('turni-export')>=0){var ta=$('#tpastein');if(ta){ta.value=t;toast('Turni incollati: tocca “Importa i turni incollati”')}}
     },function(){})}catch(e){}
   }
+  document.addEventListener('visibilitychange',function(){
+    if(MAN&&!document.hidden&&imp.away&&view==='import'){imp.away=false;imp.tmode='paste';renderSheet();pasteFromClip()}
+  });
   function turniPasteApply(){
     var ta=$('#tpastein'),t=ta?ta.value:'',a=t.indexOf('{'),z=t.lastIndexOf('}'),d=null;
     if(a>=0&&z>a){try{d=JSON.parse(t.slice(a,z+1))}catch(e){}}
@@ -6513,6 +6542,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     imp.raw=null;imp.files=[];imp.urls.forEach(function(u){URL.revokeObjectURL(u)});imp.urls=[];
     commit();closeSheet();if(missing.length)toast('Turni non presenti nel menu Turni, saltati: '+missing.join(', '));
     toast(count+(count===1?' turno importato':' turni importati')+(added?' · '+added+(added===1?' nuovo nome':' nuovi nomi'):''));
+    /* dall'artifact: copio subito i turni per la PWA (poi basta tornare nella PWA e toccare "Incolla turni") */
+    if(!MAN&&count){try{navigator.clipboard.writeText(window.__turniText?window.__turniText():'').then(function(){toast('Turni copiati: nella PWA tocca “Incolla turni”',4500)},function(){})}catch(e){}}
   }
 
   /* ---------- Promemoria serali ---------- */
@@ -7360,6 +7391,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'imp-copy':copyPrompt();break;
       case 'imp-export':if(window.__exportTurni)window.__exportTurni();break;
       case 'imp-tcopy':turniCopy();break;
+      case 'imp-goart':imp.away=true;break;
       case 'imp-gopwa':imp.tmode='url';renderSheet();break;
       case 'imp-pwasave':(function(){var i=$('#pwaurl'),u=i?i.value.trim():'';if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;try{localStorage.setItem('pwa-url',u)}catch(e){}imp.tmode='';renderSheet();try{window.open(u.split('#')[0]+'#turni-import','_blank','noopener')}catch(e){}})();break;
       case 'imp-dbx':imp.tmode='dbx';dbxPrep();renderSheet();break;
