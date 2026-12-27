@@ -563,9 +563,9 @@
       var c = budget(); if (c.n >= MAXD) return Promise.resolve(false);
       c.n++; lset('ntfy-cnt', JSON.stringify(c));
       if (id) { sent.push(id); lset('ntfy-sent', JSON.stringify(sent.slice(-300))); }
-      return fetch(SRV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: t, title: title || 'Zero', message: String(text).slice(0, 300), tags: ['calendar'] }) })
-        .then(function (r) { if (!r.ok && id) { lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); } return r.ok; },
-          function () { if (id) lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); return false; });
+      return fetch(SRV + encodeURIComponent(t) + '?title=' + encodeURIComponent(title || 'Zero') + '&tags=calendar', { method: 'POST', body: String(text).slice(0, 300) })
+        .then(function (r) { window.__pushLast = r.status; if (!r.ok && id) { lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); } return r.ok; },
+          function (e) { window.__pushLast = 'rete: ' + ((e && e.message) || e); if (id) lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); return false; });
     } catch (e) { return Promise.resolve(false); }
   };
   function rnd() { var a = new Uint8Array(10), s = ''; try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 10; i++) a[i] = Math.floor(Math.random() * 256); } a.forEach(function (x) { s += (x % 36).toString(36); }); return 'zero-' + s + Math.floor(Math.random() * 1e6).toString(36); }
@@ -593,7 +593,7 @@
       if (!save()) return;
       var w = a.value.trim() ? 'me' : (b.value.trim() ? 'team' : ''); if (!w) { say('Scrivi prima un nome canale.'); return; }
       say('Invio…');
-      window.__push(w, 'Prova: le notifiche funzionano.', null, 'Zero').then(function (r) { say(r ? 'Inviata. Controlla l’app ntfy.' : 'Non riesco a inviare (rete, o hai raggiunto il tetto giornaliero).'); });
+      window.__push(w, 'Prova: le notifiche funzionano.', null, 'Zero').then(function (r) { say(r ? 'Inviata. Controlla l’app ntfy.' : 'Non riesco a inviare [' + (window.__pushLast || 'tetto giornaliero') + ']'); });
     };
   }
   function init() {
