@@ -563,8 +563,8 @@
       var c = budget(); if (c.n >= MAXD) return Promise.resolve(false);
       c.n++; lset('ntfy-cnt', JSON.stringify(c));
       if (id) { sent.push(id); lset('ntfy-sent', JSON.stringify(sent.slice(-300))); }
-      return fetch(SRV + encodeURIComponent(t) + '?title=' + encodeURIComponent(title || 'Zero') + '&tags=calendar', { method: 'POST', body: String(text).slice(0, 300) })
-        .then(function (r) { window.__pushLast = r.status; if (!r.ok && id) { lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); } return r.ok; },
+      return fetch(SRV + encodeURIComponent(t) + '?title=' + encodeURIComponent(title || 'Zero') + '&tags=calendar', { method: 'POST', mode: 'no-cors', body: String(text).slice(0, 300) })
+        .then(function (r) { window.__pushLast = r.status; if (r.type === 'opaque') return true; if (!r.ok && id) { lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); } return r.ok; },
           function (e) { window.__pushLast = 'rete: ' + ((e && e.message) || e); if (id) lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); return false; });
     } catch (e) { return Promise.resolve(false); }
   };
@@ -593,7 +593,7 @@
       if (!save()) return;
       var w = a.value.trim() ? 'me' : (b.value.trim() ? 'team' : ''); if (!w) { say('Scrivi prima un nome canale.'); return; }
       say('Invio…');
-      window.__push(w, 'Prova: le notifiche funzionano.', null, 'Zero').then(function (r) { say(r ? 'Inviata. Controlla l’app ntfy.' : 'Non riesco a inviare [' + (window.__pushLast || 'tetto giornaliero') + ']'); });
+      window.__push(w, 'Prova: le notifiche funzionano.', null, 'Zero').then(function (r) { say(r ? 'Inviata. Controlla l’app ntfy.' : (window.claude && window.claude.use ? 'Dentro claude.ai l’invio è bloccato: usa la PWA installata.' : 'Non riesco a inviare [' + (window.__pushLast || 'tetto giornaliero') + ']')); });
     };
   }
   function init() {
