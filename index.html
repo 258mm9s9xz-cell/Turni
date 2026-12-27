@@ -605,6 +605,77 @@
 })();
 </script>
 <script>
+/* Menu principale → Dropbox: collegamento dell'account (prima stava nel menu Import dei turni) */
+(function () {
+  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function get() { try { return JSON.parse(ls('dbx-v1') || 'null'); } catch (e) { return null; } }
+  function set(o) { try { localStorage.setItem('dbx-v1', JSON.stringify(o)); } catch (e) {} }
+  function toast(t, ms) { try { window.__toast && window.__toast(t, ms); } catch (e) {} }
+  function b64u(buf) { var u = new Uint8Array(buf), s = '', i; for (i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return b64u(a); }
+  function token(body) {
+    var U = 'https://api.dropboxapi.com/oauth2/token';
+    function rd(r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error_description || j.error || ('errore ' + r.status)); return j; }); }
+    return fetch(U + '?' + body, { method: 'POST' }).then(rd, function (e) {
+      if (!e || e.name !== 'TypeError') throw e;
+      return fetch(U, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body }).then(rd);
+    });
+  }
+  function openDlg() {
+    var pre = null, ov = document.createElement('div'); ov.className = 'act-ov'; ov.style.zIndex = '100000';
+    var IN = 'width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit';
+    function draw() {
+      var c = get();
+      if (c && c.rt) {
+        ov.innerHTML = '<div class="act-box"><h2>Dropbox</h2><p class="slv-m" style="font-size:13px;line-height:1.4">Collegato. Serve a condividere turni, prenotazioni, scadenze e backup tra i telefoni.</p>' +
+          '<button type="button" class="act-b" id="dx-off" style="opacity:.8">Scollega Dropbox</button><button type="button" class="act-b act-keep" id="dx-no">Chiudi</button></div>';
+        var off = ov.querySelector('#dx-off'), armed = false, t = null;
+        off.onclick = function () {
+          if (!armed) { armed = true; off.textContent = 'Tocca ancora per scollegare'; t = setTimeout(function () { armed = false; off.textContent = 'Scollega Dropbox'; }, 4000); return; }
+          clearTimeout(t); try { localStorage.removeItem('dbx-v1'); } catch (e) {} toast('Dropbox scollegato'); draw();
+        };
+      } else {
+        ov.innerHTML = '<div class="act-box" style="max-height:90%;overflow-y:auto"><h2>Dropbox</h2><p class="slv-m" style="font-size:13px;line-height:1.4">Non collegato. 1) Scrivi la chiave dell’app Dropbox e tocca “Apri Dropbox”. 2) Accetta, copia il codice e incollalo qui sotto. 3) Tocca Conferma.</p>' +
+          '<input id="dx-key" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Chiave app Dropbox" style="' + IN + '">' +
+          '<button type="button" class="act-b" id="dx-open">Apri Dropbox</button>' +
+          '<input id="dx-code" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Incolla qui il codice" style="' + IN + '">' +
+          '<button type="button" class="act-b act-keep" id="dx-ok">Conferma</button><button type="button" class="act-b" id="dx-no">Chiudi</button></div>';
+        ov.querySelector('#dx-key').value = (c && c.key) || '';
+        ov.querySelector('#dx-open').onclick = function () {
+          var k = ov.querySelector('#dx-key').value.trim(); if (!k) { toast('Scrivi prima la chiave dell’app Dropbox'); return; }
+          if (!pre) { toast('Riprova tra un attimo'); return; }
+          set({ key: k, ver: pre.ver });
+          var u = 'https://www.dropbox.com/oauth2/authorize?client_id=' + encodeURIComponent(k) + '&response_type=code&token_access_type=offline&code_challenge_method=S256&code_challenge=' + pre.chal;
+          var w = null; try { w = window.open(u, '_blank'); } catch (e) {}
+          if (!w) { try { window.location.href = u; } catch (e) {} }
+        };
+        ov.querySelector('#dx-ok').onclick = function () {
+          var code = ov.querySelector('#dx-code').value.trim().replace(/\s+/g, ''), cc = get();
+          if (!cc || !cc.ver || !code) { toast('Incolla il codice mostrato da Dropbox'); return; }
+          token('grant_type=authorization_code&code=' + encodeURIComponent(code) + '&code_verifier=' + encodeURIComponent(cc.ver) + '&client_id=' + encodeURIComponent(cc.key)).then(function (j) {
+            if (!j.refresh_token) throw new Error('risposta senza autorizzazione permanente');
+            set({ key: cc.key, rt: j.refresh_token, at: j.access_token, exp: Date.now() + (j.expires_in || 14400) * 1000 - 60000 });
+            toast('Dropbox collegato'); draw();
+          }).catch(function (e) {
+            var net = e && e.name === 'TypeError';
+            toast(net ? 'Dropbox non ha accettato la richiesta (' + (e.message || 'rete') + '). Il codice vale una sola volta e per pochi minuti: tocca “Apri Dropbox” e incolla subito il nuovo codice' : 'Collegamento non riuscito: ' + (e && e.message || 'errore'), 9000);
+          });
+        };
+      }
+      ov.querySelector('#dx-no').onclick = function () { ov.remove(); };
+    }
+    document.body.appendChild(ov); draw();
+    try { var v = rnd(48); crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (h) { pre = { ver: v, chal: b64u(h) }; }, function () {}); } catch (e) {}
+  }
+  function init() {
+    var sec = document.getElementById('mn-sec-b'); if (!sec || document.getElementById('mn-dbx')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'act-b mn-i'; b.id = 'mn-dbx'; b.textContent = 'Dropbox';
+    sec.parentNode.insertBefore(b, sec.nextSibling); b.addEventListener('click', openDlg);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
 /* blocco all'avvio: va eseguito subito, prima che si veda l'app */
 (function () {
   window.__lsClearKeep = function () { var p = null, q = null; try { p = localStorage.getItem('wk-paydata'); q = localStorage.getItem('dbx-v1'); } catch (e) {} window.__lsClear(); try { if (p !== null) localStorage.setItem('wk-paydata', p); if (q !== null) localStorage.setItem('dbx-v1', q); } catch (e) {} };
@@ -5876,7 +5947,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function closeSheet(force){
     if(force!==true&&CC&&ctx&&ctx.bk){ctx=ctx.bk;view='crea';renderSheet();return}
     CC=null;crRestore();var was=!$('#ov').hidden;if(DRAFT){leaveDraft();save();renderAll()}$('#ov').hidden=true;view=null;ctx=null;if(was&&window.__turniClosed){try{setTimeout(window.__turniClosed,0)}catch(e){}}}
-  var MENUFAM={attivita:1,settimana:1,orario:1,personale:1,newp:1,turni:1,stampa:1,import:1,promemoria:1,rensh:1,track:1},BACKTO={newp:'personale',rensh:'turni',track:'turni'};
+  var MENUFAM={attivita:1,settimana:1,orario:1,personale:1,newp:1,turni:1,stampa:1,import:1,promemoria:1,rensh:1,track:1},BACKTO={newp:'personale',rensh:'turni',track:'turni',impegno:'prenota'};
   function head(title,back){
     if(view)return '<div class="sh"><h2>'+title+'</h2></div>';
     return '<div class="sh">'+
@@ -6511,12 +6582,12 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var c=dbxGet();
       h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b>Dropbox</b>';
       if(c&&c.rt){
-        h+='<p class="hint">Collegato'+(imp.dbxmsg?' · '+esc(imp.dbxmsg):'')+'</p><div style="display:flex;gap:10px">'+(SLV?'':'<button class="btn pri" type="button" data-act="imp-dbxup" style="flex:1;min-width:0;font-size:14px">Invia a Dropbox</button>')+'<button class="btn" type="button" data-act="imp-dbxdown" style="flex:1;min-width:0;font-size:14px">Ricevi da Dropbox</button></div><button class="btn" type="button" data-act="imp-dbxoff" style="width:100%;margin-top:10px;font-size:13px;opacity:.7">Scollega Dropbox</button>';
+        h+='<p class="hint">Collegato'+(imp.dbxmsg?' · '+esc(imp.dbxmsg):'')+'</p><div style="display:flex;gap:10px">'+(SLV?'':'<button class="btn pri" type="button" data-act="imp-dbxup" style="flex:1;min-width:0;font-size:14px">Invia a Dropbox</button>')+'<button class="btn" type="button" data-act="imp-dbxdown" style="flex:1;min-width:0;font-size:14px">Ricevi da Dropbox</button></div>';
       }else if(imp.tmode==='dbx'){
         h+='<input id="dbxkey" type="text" autocapitalize="off" autocorrect="off" placeholder="Chiave app Dropbox" value="'+esc((c&&c.key)||'')+'" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
           '<button class="btn" type="button" data-act="imp-dbxopen" style="width:100%;margin-bottom:8px">Apri Dropbox</button><input id="dbxcode" type="text" autocapitalize="off" autocorrect="off" placeholder="Incolla qui il codice" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit">'+
           '<button class="btn pri" type="button" data-act="imp-dbxcode" style="width:100%">Conferma</button>';
-      }else h+='<button class="btn" type="button" data-act="imp-dbx" style="width:100%">Collega Dropbox</button>';
+      }else h+='<p class="hint">Non collegato. Collega Dropbox dal menu principale → Dropbox.</p>';
       h+='</div>';
     })();
     if(imp.tmode==='url')h+='<input id="pwaurl" type="url" inputmode="url" placeholder="https://nome.github.io/turniPro/" value="" style="width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;font:inherit"><button class="btn pri" type="button" data-act="imp-pwasave" style="width:100%">Salva e apri</button>';
@@ -7375,8 +7446,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return head('Crea',false)+'<div class="crl" style="margin-top:6px">Settimana</div><button class="btn" type="button" data-act="crea-chg" style="width:100%">'+rng.replace('dal ','Dal ')+'</button>'+'<div class="crl">Turni della settimana</div><div id="crea-mount"></div>'+(warn?'<div class="crl">Avvisi</div>'+warn:'')+'<div class="crl">Azioni</div>'+
       '<div class="row2"><button class="btn" type="button" data-act="crea-rnd"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Random</button>'+
       '<button class="btn" type="button" data-act="crea-imp"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Import</button></div>'+
-      '<button class="btn" type="button" data-act="crea-asg" style="width:100%;margin-top:10px;color:var(--accent)">Assegna</button>'+
-      '<button class="btn" type="button" data-act="crea-ipg" style="width:100%;margin-top:10px">Impegno</button>';
+      '<button class="btn" type="button" data-act="crea-asg" style="width:100%;margin-top:10px;color:var(--accent)">Assegna</button>';
   }
   /* applica le risposte sui festivi alla settimana dei nuovi turni; false se manca una risposta */
   function creaPrep(){
@@ -7521,17 +7591,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         var cur=S.weekStart;S.bkrm=(S.bkrm||[]).slice(-200);
         try{
           var sn=localStorage.getItem('notif-bkseen'),seen=sn?JSON.parse(sn):null,first=!seen;seen=seen||[];
-          others.forEach(function(b){if(seen.indexOf(b.id)<0){if(!first&&window.__notify)window.__notify({id:'bk-'+b.id,text:bkNoteText(b)})}});
+          others.forEach(function(b){if(seen.indexOf(b.id)<0){if((!first||(b.at&&Date.now()-b.at<864e5))&&window.__notify)window.__notify({id:'bk-'+b.id,text:bkNoteText(b)})}});
           bkSeen(others.map(function(b){return b.id}).concat(mine.map(function(b){return b.id})));
         }catch(e){}
         if(a!==b0){S.books=next;bkApply()}
         return bkPush();
-      },function(){return false});
+      },function(){return bkPush()});
     }catch(e){return Promise.resolve(false)}
   }
   function bkAdd(rec){
     var msg=bkCheck(rec);if(msg){toast(msg);return false}
-    S.books=S.books||[];S.books.push(rec);bkApply();bkPush();
+    S.books=S.books||[];S.books.push(rec);bkApply();bkSync().then(function(ok){toast(ok?'Turno prenotato e condiviso':'Prenotato, ma NON condiviso: controlla Dropbox')});
     try{if(window.__notify)window.__notify({id:'bk-'+rec.id,text:bkNoteText(rec),read:true});if(window.__push)window.__push('team',bkNoteText(rec),'bk-'+rec.id,'Prenotazione turno')}catch(e){}
     return true;
   }
@@ -7586,9 +7656,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var can=!slave||b.by===bkMe();
       h+='<div class="card" style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="flex:1;min-width:0"><b>'+esc(b.p)+'</b> · '+bkDayLab(b.wk,b.d)+'<br><span class="sub">'+esc(b.s)+'</span></div>'+(can?'<button class="btn" type="button" data-act="bk-del" data-id="'+esc(b.id)+'" style="flex:none;min-height:0;padding:6px 12px">Annulla</button>':'')+'</div>';
     });
+    if(!slave)h+='<button class="btn" type="button" data-act="bk-ipg" style="width:100%;margin-top:14px">Impegno</button>';
     return h;
   }
   setTimeout(function(){bkSync()},2200);
+  setInterval(function(){if(!document.hidden)bkSync()},30000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)bkSync()});
   var bkOpened=false;
 
@@ -7812,6 +7884,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'fixno':if(ctx&&ctx.bk){ctx=ctx.bk;view='crea';renderSheet()}else closeSheet();break;
       case 'bk-wk':BKC.wk=b.dataset.w;BKC.s='';renderSheet();break;
       case 'bk-cm':BKC.cm=BKC.cm+Number(b.dataset.o);renderSheet();break;
+      case 'bk-ipg':if(!window.__SLAVE)openSheet('impegno',{home:!!(ctx&&ctx.home)});break;
       case 'bk-d':BKC.d=Number(b.dataset.d);renderSheet();break;
       case 'bk-s':BKC.s=b.dataset.s;renderSheet();break;
       case 'bk-go':{
@@ -7978,7 +8051,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var pk = pick(), r = pk && info(sel), box = document.getElementById('hd-rows');
     if (!r) { if (!sig) { box.innerHTML = '<span class="e">Turni non disponibili.</span>'; } return; }
     var ns = JSON.stringify([r.date, r.rows]); if (ns === sig) return; sig = ns;
-    document.getElementById('hd-d').textContent = (r.date === todayIso() ? 'Oggi · ' : '') + r.label;
+    var mine = null;
+    try {
+      var nm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+      var un = nm(localStorage.getItem('user-name') || '');
+      if (un) mine = r.rows.filter(function (x) { return nm(x.name) === un; })[0] || r.rows.filter(function (x) { return nm(x.name).split(' ')[0] === un.split(' ')[0]; })[0] || null;
+    } catch (e) {}
+    document.getElementById('hd-d').textContent = (r.date === todayIso() ? 'Oggi · ' : '') + r.label + (mine ? ' · ' + mine.what : '');
     document.getElementById('hd-p').disabled = pk.i <= 0;
     document.getElementById('hd-n').disabled = pk.i >= pk.days.length - 1;
     box.textContent = '';
