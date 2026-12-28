@@ -547,118 +547,6 @@
 })();
 </script>
 <script>
-/* Notifiche push gratuite tramite ntfy.sh: canale personale (turno di oggi, scadenze) e canale squadra (prenotazioni) */
-(function () {
-  var SRV = 'https://ntfy.sh/', MAXD = 40;
-  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function topic(w) { var t = ls(w === 'team' ? 'ntfy-team' : 'ntfy-me').trim(); return /^[A-Za-z0-9_-]{6,64}$/.test(t) ? t : ''; }
-  function budget() { var d = new Date().toDateString(), c = null; try { c = JSON.parse(ls('ntfy-cnt')); } catch (e) {} if (!c || c.d !== d) c = { d: d, n: 0 }; return c; }
-  function sentList() { try { var a = JSON.parse(ls('ntfy-sent') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  /* invia un messaggio; id = chiave anti-doppione; massimo MAXD messaggi al giorno per dispositivo (il limite gratuito e' molto piu' alto) */
-  window.__push = function (w, text, id, title) {
-    try {
-      var t = topic(w); if (!t || !text || !window.fetch) return Promise.resolve(false);
-      var sent = sentList(); if (id && sent.indexOf(id) >= 0) return Promise.resolve(false);
-      var c = budget(); if (c.n >= MAXD) return Promise.resolve(false);
-      c.n++; lset('ntfy-cnt', JSON.stringify(c));
-      if (id) { sent.push(id); lset('ntfy-sent', JSON.stringify(sent.slice(-300))); }
-      return fetch(SRV + encodeURIComponent(t) + '?title=' + encodeURIComponent(title || 'Zero') + '&tags=calendar', { method: 'POST', mode: 'no-cors', body: String(text).slice(0, 300) })
-        .then(function (r) { window.__pushLast = r.status; if (r.type === 'opaque') return true; if (!r.ok && id) { lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); } return r.ok; },
-          function (e) { window.__pushLast = 'rete: ' + ((e && e.message) || e); if (id) lset('ntfy-sent', JSON.stringify(sentList().filter(function (x) { return x !== id; }))); return false; });
-    } catch (e) { return Promise.resolve(false); }
-  };
-  function rnd() { var a = new Uint8Array(10), s = ''; try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 10; i++) a[i] = Math.floor(Math.random() * 256); } a.forEach(function (x) { s += (x % 36).toString(36); }); return 'zero-' + s + Math.floor(Math.random() * 1e6).toString(36); }
-  /* promemoria programmati: la sera prima, all'ora scelta, anche con l'app chiusa (ntfy consegna il messaggio programmato) */
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function isoD(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function nmz(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
-  function remAt() { var m = /^(\d{1,2}):(\d{2})$/.exec(ls('ntfy-time') || '20:00'); return m ? [+m[1], +m[2]] : [20, 0]; }
-  function schedMap() { try { var o = JSON.parse(ls('ntfy-sched') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
-  /* key = identificativo (anche sequence ID di ntfy): se il testo cambia, il messaggio programmato viene annullato e riprogrammato */
-  function pushAt(w, text, key, title, when) {
-    try {
-      var t = topic(w); if (!t || !text || !window.fetch) return;
-      var sm = schedMap(); if (sm[key] === text) return;
-      var c = budget(); if (c.n >= MAXD) return; c.n++; lset('ntfy-cnt', JSON.stringify(c));
-      var base = SRV + encodeURIComponent(t) + '/' + encodeURIComponent(key);
-      if (sm[key] !== undefined) { try { fetch(base, { method: 'DELETE', mode: 'no-cors' }).catch(function () {}); } catch (e) {} }
-      var q = '?title=' + encodeURIComponent(title) + '&tags=calendar' + (when - Date.now() > 15000 ? '&delay=' + Math.floor(when / 1000) : '');
-      fetch(base + q, { method: 'POST', mode: 'no-cors', body: String(text).slice(0, 300) }).then(function () {
-        var m2 = schedMap(), today = isoD(new Date());
-        m2[key] = text; Object.keys(m2).forEach(function (k) { if (k.slice(-10) < today) delete m2[k]; });
-        lset('ntfy-sched', JSON.stringify(m2));
-      }, function () {});
-    } catch (e) {}
-  }
-  function schedule() {
-    try {
-      if (!topic('me')) return;
-      var now = new Date(), hm = remAt(), f = window.__turniDay && window.__turniDay(0), un = nmz(ls('user-name'));
-      for (var k = 1; k <= 3; k++) {
-        var D = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), dk = isoD(D);
-        var when = new Date(D.getFullYear(), D.getMonth(), D.getDate() - 1, hm[0], hm[1]).getTime();
-        if (when - Date.now() > 71 * 3600e3) continue;
-        if (f && un) {
-          var w = f.week.split('-').map(Number), a = new Date(w[0], w[1] - 1, w[2]), off = Math.round((D - a) / 864e5);
-          if (off >= 0 && off <= 6) {
-            var r = window.__turniDay(off), row = r && r.rows && (r.rows.filter(function (x) { return nmz(x.name) === un; })[0] || r.rows.filter(function (x) { return nmz(x.name).split(' ')[0] === un.split(' ')[0]; })[0]);
-            if (row) pushAt('me', 'Domani: ' + row.what, 'turno-' + dk, 'Il tuo turno di domani', when);
-          }
-        }
-        var ev = window.__scDay && window.__scDay(dk);
-        if (ev && ev.length) pushAt('me', (ev.length > 1 ? 'Scadenze di domani: ' : 'Scadenza di domani: ') + ev.map(function (x) { return (x.t ? x.t + ' ' : '') + x.title; }).join('; '), 'sd-' + dk, 'Scadenze', when);
-      }
-    } catch (e) {}
-  }
-  setTimeout(schedule, 3000); setInterval(schedule, 600000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(schedule, 800); });
-  function openCfg() {
-    var ov = document.createElement('div'); ov.className = 'act-ov'; ov.style.zIndex = '100000';
-    ov.innerHTML = '<div class="act-box" style="max-height:90%;overflow-y:auto"><h2>Notifiche push</h2>' +
-      '<p class="slv-m" style="font-size:12.5px;line-height:1.4">Gratis. Installa l’app “ntfy” dall’App Store, tocca + e scrivi gli stessi nomi di canale che metti qui sotto.</p>' +
-      '<div class="lbl" style="font-size:12px">Canale personale · turno di oggi e scadenze</div>' +
-      '<div style="display:flex;gap:8px"><div class="sec-pf" style="flex:1;min-width:0"><input type="text" id="nf-me" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="nome canale"></div><button type="button" class="act-b" id="nf-g1" style="flex:none;width:auto;padding:0 12px">Genera</button></div>' +
-      '<div class="lbl" style="font-size:12px;margin-top:6px">Canale squadra · prenotazioni (uguale per tutti)</div>' +
-      '<div style="display:flex;gap:8px"><div class="sec-pf" style="flex:1;min-width:0"><input type="text" id="nf-tm" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="nome canale"></div><button type="button" class="act-b" id="nf-g2" style="flex:none;width:auto;padding:0 12px">Genera</button></div>' +
-      '<div class="lbl" style="font-size:12px;margin-top:6px">Promemoria di turno e scadenze: la sera prima, alle</div><div class="sec-pf" style="width:100%;min-width:0"><input type="time" id="nf-t" value="20:00" style="-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;text-align:left;line-height:44px"></div>' +
-      '<p class="slv-m" id="nf-m" style="min-height:18px;font-size:12.5px"></p>' +
-      '<button type="button" class="act-b act-keep" id="nf-ok">Salva</button><button type="button" class="act-b" id="nf-test">Invia prova</button><button type="button" class="act-b" id="nf-bd">Attiva badge sull’icona</button><button type="button" class="act-b" id="nf-no">Chiudi</button></div>';
-    document.body.appendChild(ov);
-    var a = ov.querySelector('#nf-me'), b = ov.querySelector('#nf-tm'), m = ov.querySelector('#nf-m');
-    a.value = ls('ntfy-me'); b.value = ls('ntfy-team'); ov.querySelector('#nf-t').value = ls('ntfy-time') || '20:00';
-    function say(t) { m.textContent = t; }
-    function ok(v) { return !v || /^[A-Za-z0-9_-]{6,64}$/.test(v.trim()); }
-    function save() { if (!ok(a.value) || !ok(b.value)) { say('Il nome canale: da 6 a 64 caratteri, solo lettere, numeri, - e _.'); return false; } lset('ntfy-me', a.value.trim()); lset('ntfy-team', b.value.trim()); var tv = ov.querySelector('#nf-t').value; if (/^\d{1,2}:\d{2}$/.test(tv)) lset('ntfy-time', tv); setTimeout(schedule, 300); return true; }
-    ov.querySelector('#nf-g1').onclick = function () { a.value = rnd(); };
-    ov.querySelector('#nf-g2').onclick = function () { b.value = rnd(); };
-    ov.querySelector('#nf-ok').onclick = function () { if (save()) { say('Salvato.'); setTimeout(function () { ov.remove(); }, 500); } };
-    ov.querySelector('#nf-no').onclick = function () { ov.remove(); };
-    ov.querySelector('#nf-bd').onclick = function () {
-      if (!navigator.setAppBadge) { say('Qui il badge non è disponibile: serve la PWA installata dalla schermata Home (iOS 16.4 o successivo).'); return; }
-      var p = window.Notification ? Notification.requestPermission() : Promise.resolve('non supportato');
-      Promise.resolve(p).then(function (perm) {
-        if (window.__badgeRetry) window.__badgeRetry();
-        var mi = window.__meInfo || {};
-        say('Permesso notifiche: ' + perm + '. ' + (perm === 'denied' ? 'Attivalo in Impostazioni di iOS → Notifiche → Zero. ' : '') + (mi.ok ? (mi.bn ? 'Badge impostato a ' + mi.bn + '.' : 'Oggi non hai un turno con orario: nessun badge.') : 'Nessun badge: ' + (mi.why || 'turno di oggi non trovato') + '.'));
-      }, function () { say('Permesso non ottenuto.'); });
-    };
-    ov.querySelector('#nf-test').onclick = function () {
-      if (!save()) return;
-      var w = a.value.trim() ? 'me' : (b.value.trim() ? 'team' : ''); if (!w) { say('Scrivi prima un nome canale.'); return; }
-      say('Invio…');
-      window.__push(w, 'Prova: le notifiche funzionano.', null, 'Zero').then(function (r) { say(r ? 'Inviata. Controlla l’app ntfy.' : (window.claude && window.claude.use ? 'Dentro claude.ai l’invio è bloccato: usa la PWA installata.' : 'Non riesco a inviare [' + (window.__pushLast || 'tetto giornaliero') + ']')); });
-    };
-  }
-  function init() {
-    var h = document.getElementById('mn-h'), mn = document.getElementById('mn-main'); if (!h || !mn || document.getElementById('mn-push')) return;
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'act-b mn-i'; b.id = 'mn-push'; b.textContent = 'Notifiche push';
-    mn.insertBefore(b, h.nextSibling); b.addEventListener('click', openCfg);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
-</script>
-<script>
 /* Menu principale → Dropbox: collegamento dell'account (prima stava nel menu Import dei turni) */
 (function () {
   function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -7658,7 +7546,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function bkAdd(rec){
     var msg=bkCheck(rec);if(msg){toast(msg);return false}
     S.books=S.books||[];S.books.push(rec);bkApply();bkSync().then(function(ok){toast(ok?'Turno prenotato e condiviso':'Prenotato, ma NON condiviso: controlla Dropbox')});
-    try{if(window.__notify)window.__notify({id:'bk-'+rec.id,text:bkNoteText(rec),read:true});if(window.__push)window.__push('team',bkNoteText(rec),'bk-'+rec.id,'Prenotazione turno')}catch(e){}
+    try{if(window.__notify)window.__notify({id:'bk-'+rec.id,text:bkNoteText(rec),read:true});0}catch(e){}
     return true;
   }
   function bkDel(id){
