@@ -621,7 +621,7 @@
       '<div style="display:flex;gap:8px"><div class="sec-pf" style="flex:1;min-width:0"><input type="text" id="nf-me" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="nome canale"></div><button type="button" class="act-b" id="nf-g1" style="flex:none;width:auto;padding:0 12px">Genera</button></div>' +
       '<div class="lbl" style="font-size:12px;margin-top:6px">Canale squadra · prenotazioni (uguale per tutti)</div>' +
       '<div style="display:flex;gap:8px"><div class="sec-pf" style="flex:1;min-width:0"><input type="text" id="nf-tm" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="nome canale"></div><button type="button" class="act-b" id="nf-g2" style="flex:none;width:auto;padding:0 12px">Genera</button></div>' +
-      '<div class="lbl" style="font-size:12px;margin-top:6px">Promemoria di turno e scadenze: la sera prima, alle</div><div class="sec-pf"><input type="time" id="nf-t" value="20:00"></div>' +
+      '<div class="lbl" style="font-size:12px;margin-top:6px">Promemoria di turno e scadenze: la sera prima, alle</div><div class="sec-pf" style="width:100%;min-width:0"><input type="time" id="nf-t" value="20:00" style="-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;text-align:left;line-height:44px"></div>' +
       '<p class="slv-m" id="nf-m" style="min-height:18px;font-size:12.5px"></p>' +
       '<button type="button" class="act-b act-keep" id="nf-ok">Salva</button><button type="button" class="act-b" id="nf-test">Invia prova</button><button type="button" class="act-b" id="nf-bd">Attiva badge sull’icona</button><button type="button" class="act-b" id="nf-no">Chiudi</button></div>';
     document.body.appendChild(ov);
@@ -640,7 +640,7 @@
       Promise.resolve(p).then(function (perm) {
         if (window.__badgeRetry) window.__badgeRetry();
         var mi = window.__meInfo || {};
-        say('Permesso notifiche: ' + perm + '. ' + (perm === 'denied' ? 'Attivalo in Impostazioni di iOS → Notifiche → Zero. ' : '') + (mi.ok ? (mi.bn ? 'Badge impostato a ' + mi.bn + '.' : 'Oggi non hai un turno con orario: nessun badge.') : 'Non trovo il tuo nome nei Turni di oggi: nessun badge.'));
+        say('Permesso notifiche: ' + perm + '. ' + (perm === 'denied' ? 'Attivalo in Impostazioni di iOS → Notifiche → Zero. ' : '') + (mi.ok ? (mi.bn ? 'Badge impostato a ' + mi.bn + '.' : 'Oggi non hai un turno con orario: nessun badge.') : 'Nessun badge: ' + (mi.why || 'turno di oggi non trovato') + '.'));
       }, function () { say('Permesso non ottenuto.'); });
     };
     ov.querySelector('#nf-test').onclick = function () {
@@ -8179,13 +8179,15 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function render() {
     try {
       var m = me(), ok = false, bn = 0;
-      var f = info(0);
+      var f = info(0), why = !m ? 'il nome utente non è impostato' : (!f ? 'la tabella dei turni non è disponibile' : '');
       if (m && f) {
         var w = f.week.split('-').map(Number), t = new Date(), a = new Date(w[0], w[1] - 1, w[2]);
         var off = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - a) / 864e5);
         var r = off >= 0 && off <= 6 ? info(off) : null;
+        if (!(off >= 0 && off <= 6)) why = 'oggi non rientra nella settimana dei turni attiva (che parte il ' + w[2] + '/' + w[1] + ')';
         if (r && r.rows) {
           var row = r.rows.filter(function (x) { return norm(x.name) === m; })[0] || r.rows.filter(function (x) { return norm(x.name).split(' ')[0] === m.split(' ')[0]; })[0];
+          if (!row) why = 'il nome “' + m + '” non corrisponde a nessuna persona dei Turni';
           if (row) {
             ok = true;
             var kind = row.off ? 'off' : (row.t != null && row.t < 99999 && row.t >= 15 * 60 ? 'moon' : 'sun');
@@ -8208,7 +8210,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         }
       }
       if (pill) pill.hidden = !ok;
-      window.__meInfo = { ok: ok, bn: bn };
+      window.__meInfo = { ok: ok, bn: bn, why: why };
       setBadge(ok ? bn : 0);
     } catch (e) {}
   }
