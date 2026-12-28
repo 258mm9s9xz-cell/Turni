@@ -8191,7 +8191,15 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
           if (row) {
             ok = true;
             var kind = row.off ? 'off' : (row.t != null && row.t < 99999 && row.t >= 15 * 60 ? 'moon' : 'sun');
-            if (!row.off && row.t != null && row.t < 99999) bn = Math.floor(row.t / 60) * 100 + (row.t % 60);
+            /* badge: prossimo orario della giornata tra inizio turno e obblighi di presenza (•); passato un orario passa al successivo, dopo l'ultimo si spegne */
+            if (!row.off) {
+              var cands = [], kre = /•\s*(\d{1,2})[.:](\d{2})/g, km2, nowM = t.getHours() * 60 + t.getMinutes();
+              if (row.t != null && row.t < 99999) cands.push(row.t);
+              while ((km2 = kre.exec(row.what || ''))) cands.push((+km2[1]) * 60 + (+km2[2]));
+              cands.sort(function (x, y) { return x - y; });
+              var nx = cands.filter(function (x) { return x >= nowM; })[0];
+              if (nx != null) bn = Math.floor(nx / 60) * 100 + (nx % 60);
+            }
             var ns = kind + '|' + row.what + '|' + row.name; 
             if (!pill) {
               pill = document.createElement('button'); pill.type = 'button'; pill.id = 'me-pill';
