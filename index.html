@@ -8113,7 +8113,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var un = nm(localStorage.getItem('user-name') || '');
       if (un) mine = r.rows.filter(function (x) { return nm(x.name) === un; })[0] || r.rows.filter(function (x) { return nm(x.name).split(' ')[0] === un.split(' ')[0]; })[0] || null;
     } catch (e) {}
-    document.getElementById('hd-d').textContent = (r.date === todayIso() ? 'Oggi · ' : '') + r.label + (mine ? ' · ' + mine.what : '');
+    document.getElementById('hd-d').textContent = (r.date === todayIso() ? 'Oggi · ' : '') + r.label;
     document.getElementById('hd-p').disabled = pk.i <= 0;
     document.getElementById('hd-n').disabled = pk.i >= pk.days.length - 1;
     box.textContent = '';
