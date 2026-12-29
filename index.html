@@ -503,8 +503,10 @@
     var b = document.getElementById('nt-dot'); if (!b) return;
     var un = purge(load()).some(function (n) { return !n.read; });
     b.hidden = !un;
+    try { window.__badgeRetry && window.__badgeRetry(); } catch (e) {}
     var bell = document.getElementById('nt-bell'); if (bell) bell.setAttribute('aria-label', un ? 'Notifiche, ce ne sono di nuove' : 'Notifiche');
   }
+  window.__unreadCount = function () { try { return purge(load()).filter(function (n) { return !n.read; }).length; } catch (e) { return 0; } };
   window.__notify = function (o) {
     try {
       if (!o || !o.id || !o.text) return;
@@ -8067,6 +8069,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function render() {
     try {
       var m = me(), ok = false, bn = 0;
+      var cf = { on: true, shift: true, key: true, unread: false };
+      try { var bo = JSON.parse(localStorage.getItem('badge-cfg') || 'null'); if (bo && typeof bo === 'object') ['on', 'shift', 'key', 'unread'].forEach(function (k) { if (typeof bo[k] === 'boolean') cf[k] = bo[k]; }); } catch (e) {}
       var f = info(0), why = !m ? 'il nome utente non è impostato' : (!f ? 'la tabella dei turni non è disponibile' : '');
       if (m && f) {
         var w = f.week.split('-').map(Number), t = new Date(), a = new Date(w[0], w[1] - 1, w[2]);
@@ -8082,8 +8086,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
             /* badge: prossimo orario della giornata tra inizio turno e obblighi di presenza (•); passato un orario passa al successivo, dopo l'ultimo si spegne */
             if (!row.off) {
               var cands = [], kre = /•\s*(\d{1,2})[.:](\d{2})/g, km2, nowM = t.getHours() * 60 + t.getMinutes();
-              if (row.t != null && row.t < 99999) cands.push(row.t);
-              while ((km2 = kre.exec(row.what || ''))) cands.push((+km2[1]) * 60 + (+km2[2]));
+              if (cf.shift && row.t != null && row.t < 99999) cands.push(row.t);
+              while (cf.key && (km2 = kre.exec(row.what || ''))) cands.push((+km2[1]) * 60 + (+km2[2]));
               cands.sort(function (x, y) { return x - y; });
               var nx = cands.filter(function (x) { return x >= nowM; })[0];
               if (nx != null) bn = Math.floor(nx / 60) * 100 + (nx % 60);
@@ -8093,8 +8097,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
               var r2 = info(off + 1), row2 = r2 && r2.rows && (r2.rows.filter(function (x) { return norm(x.name) === m; })[0] || r2.rows.filter(function (x) { return norm(x.name).split(' ')[0] === m.split(' ')[0]; })[0]);
               if (row2 && !row2.off) {
                 var c2 = [], kr2 = /•\s*(\d{1,2})[.:](\d{2})/g, k3;
-                if (row2.t != null && row2.t < 99999) c2.push(row2.t);
-                while ((k3 = kr2.exec(row2.what || ''))) c2.push((+k3[1]) * 60 + (+k3[2]));
+                if (cf.shift && row2.t != null && row2.t < 99999) c2.push(row2.t);
+                while (cf.key && (k3 = kr2.exec(row2.what || ''))) c2.push((+k3[1]) * 60 + (+k3[2]));
                 c2.sort(function (x, y) { return x - y; });
                 if (c2.length) bn = Math.floor(c2[0] / 60) * 100 + (c2[0] % 60);
               }
@@ -8118,7 +8122,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       }
       if (pill) pill.hidden = !ok;
       window.__meInfo = { ok: ok, bn: bn, why: why };
-      setBadge(ok ? bn : 0);
+      var fin = ok ? bn : 0;
+      if (!cf.on) fin = 0;
+      else if (cf.unread) { var un = 0; try { un = window.__unreadCount ? window.__unreadCount() : 0; } catch (e) {} if (un > 0) fin = un; }
+      setBadge(fin);
     } catch (e) {}
   }
   setTimeout(render, 700); setInterval(render, 4000);
@@ -8220,6 +8227,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     </div>
     <div id="sec-minsrow" hidden class="sec-mr"><label for="sec-mins">Richiedi di nuovo l’accesso dopo</label>
       <select id="sec-mins"><option value="1">1 minuto</option><option value="2">2 minuti</option><option value="5">5 minuti</option><option value="10">10 minuti</option><option value="15">15 minuti</option></select></div>
+    <label class="mn-ck"><input type="checkbox" id="bd-on"><span>Badge sull’icona dell’app</span></label>
+    <div id="bd-opts" hidden>
+      <label class="mn-ck"><input type="checkbox" id="bd-sh"><span>Orario del turno</span></label>
+      <label class="mn-ck"><input type="checkbox" id="bd-ky"><span>Orario dell’obbligo di apertura</span></label>
+      <label class="mn-ck"><input type="checkbox" id="bd-un"><span>Notifiche non lette</span></label>
+      <p class="hint" style="margin:2px 4px 6px;font-size:12px;line-height:1.4">Con le notifiche non lette il badge mostra quante sono, finché non le apri; poi torna l’orario.</p>
+    </div>
     <p id="sec-msg" role="status"></p>
     
     <button type="button" class="act-b act-keep" id="sec-set">Imposta</button>
@@ -8843,6 +8857,15 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     minsRow.hidden = !enabled(); pinChg.hidden = !cfg.pin; if (!cfg.pin) pinForm.hidden = true;
   }
   $('mn-sec-b').addEventListener('click', function () { refresh(); say(''); pinForm.hidden = true; window.__mnPanel('sec'); });
+  /* badge sull'icona: attiva/disattiva e cosa mostrare (salvato su questo dispositivo, chiave badge-cfg) */
+  (function () {
+    var bOn = $('bd-on'), bSh = $('bd-sh'), bKy = $('bd-ky'), bUn = $('bd-un'), bOp = $('bd-opts');
+    function rd() { var c = { on: true, shift: true, key: true, unread: false }; try { var o = JSON.parse(localStorage.getItem('badge-cfg') || 'null'); if (o && typeof o === 'object') { ['on', 'shift', 'key', 'unread'].forEach(function (k) { if (typeof o[k] === 'boolean') c[k] = o[k]; }); } } catch (e) {} return c; }
+    function paint() { var c = rd(); bOn.checked = c.on; bSh.checked = c.shift; bKy.checked = c.key; bUn.checked = c.unread; bOp.hidden = !c.on; }
+    function wr() { var c = { on: bOn.checked, shift: bSh.checked, key: bKy.checked, unread: bUn.checked }; try { localStorage.setItem('badge-cfg', JSON.stringify(c)); } catch (e) {} bOp.hidden = !c.on; try { window.__badgeRetry && window.__badgeRetry(); } catch (e) {} }
+    [bOn, bSh, bKy, bUn].forEach(function (x) { x.addEventListener('change', wr); });
+    $('mn-sec-b').addEventListener('click', paint);
+  })();
   $('sec-set').addEventListener('click', function () { if (!pinForm.hidden) { $('sec-psave').click(); return; } pinForm.hidden = true; window.__mnPanel('main'); });
   sMins.addEventListener('change', function () { cfg.mins = +sMins.value; persist(); say('Il blocco scatta dopo ' + cfg.mins + (cfg.mins === 1 ? ' minuto' : ' minuti') + ' di inattività.'); });
   sPin.addEventListener('change', function () {
