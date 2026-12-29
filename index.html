@@ -6579,7 +6579,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       navigator.share(d).then(function(){toast('Istruzioni copiate: incollale in Claude')},function(e){if(e&&e.name!=='AbortError')toast('Istruzioni copiate: apri Claude e allega la foto')});
     }catch(e){toast('Istruzioni copiate: apri Claude e allega la foto')}
   }
-  var ARTIFACT_URL='https://claude.ai/artifact/Nyf2DS9RJPazT9hWN3raFa';
+  var ARTIFACT_URL='https://claude.ai/artifact/WdtQ5E2rBBNQDRbH4BoNdA';
   /* ---- Dropbox: sincronizzazione dei turni (cartella riservata all'app) ---- */
   function dbxGet(){try{return JSON.parse(localStorage.getItem('dbx-v1')||'null')}catch(e){return null}}
   function dbxSet(o){try{localStorage.setItem('dbx-v1',JSON.stringify(o))}catch(e){}}
@@ -8033,7 +8033,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 /* Il mio turno di oggi: pillola animata in home per il dipendente collegato */
 (function () {
   var st = document.createElement('style');
-  st.textContent = '#me-pill{display:flex;align-items:center;gap:10px;margin:24px 4px 2px;padding:8px 14px 8px 10px;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(90,160,242,.10);cursor:pointer;font:inherit;color:var(--fg);text-align:left;width:calc(100% - 8px)}#me-pill[hidden]{display:none}#me-pill .me-i{width:34px;height:34px;flex:none}#me-pill .me-t{min-width:0;display:flex;flex-direction:column;line-height:1.25}#me-pill .me-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}#me-pill .me-w{font-size:16px;font-weight:700}#me-pill.off .me-w{font-weight:600}' +
+  st.textContent = '#me-pill{display:flex;align-items:center;gap:10px;margin:8px 0 0;box-sizing:border-box;padding:8px 14px 8px 10px;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(90,160,242,.10);cursor:pointer;font:inherit;color:var(--fg);text-align:left;width:100%}#me-pill[hidden]{display:none}#me-pill .me-i{width:34px;height:34px;flex:none}#me-pill .me-t{min-width:0;display:flex;flex-direction:column;line-height:1.25}#me-pill .me-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}#me-pill .me-w{font-size:16px;font-weight:700}#me-pill.off .me-w{font-weight:600}' +
     '@keyframes me-spin{to{transform:rotate(360deg)}}@keyframes me-pulse{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}@keyframes me-tw{0%,100%{opacity:.2}50%{opacity:1}}@keyframes me-fl{0%{transform:translateY(4px);opacity:0}30%{opacity:1}100%{transform:translateY(-6px);opacity:0}}' +
     '#me-pill .sp{transform-origin:12px 12px;animation:me-spin 14s linear infinite}#me-pill .pl{transform-origin:12px 12px;animation:me-pulse 2.4s ease-in-out infinite}#me-pill .tw{animation:me-tw 2s ease-in-out infinite}#me-pill .tw2{animation:me-tw 2s ease-in-out .9s infinite}#me-pill .fl{animation:me-fl 2.6s ease-in-out infinite}#me-pill .fl2{animation:me-fl 2.6s ease-in-out 1.3s infinite}@media (prefers-reduced-motion:reduce){#me-pill *{animation:none!important}}';
   document.head.appendChild(st);
@@ -8062,6 +8062,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function askPerm() {
     try {
       if (!navigator.setAppBadge || !window.Notification || Notification.permission !== 'default') return;
+      try { var bc = JSON.parse(localStorage.getItem('badge-cfg') || 'null'); if (bc && bc.on === false) return; } catch (e) {}
       Notification.requestPermission();
     } catch (e) {}
   }
@@ -8105,11 +8106,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
             }
             var ns = kind + '|' + row.what + '|' + row.name; 
             if (!pill) {
-              pill = document.createElement('button'); pill.type = 'button'; pill.id = 'me-pill';
-              var anchor = document.getElementById('nt-row') || document.getElementById('ciao');
-              if (!anchor || !anchor.parentNode) { pill = null; return; }
-              anchor.parentNode.insertBefore(pill, anchor.nextSibling);
-              pill.addEventListener('click', function () { var h = document.getElementById('home-day'); if (h) h.click(); });
+              pill = document.createElement('div'); pill.id = 'me-pill';
+              var hdc = document.getElementById('home-day'), hdr = document.getElementById('hd-rows');
+              if (!hdc || !hdr) { pill = null; return; }
+              hdc.insertBefore(pill, hdr); /* un solo quadro: il tocco passa al riquadro dei turni del giorno */
             }
             if (ns !== sig) {
               sig = ns; pill.className = row.off ? 'off' : '';
@@ -8210,7 +8210,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <button type="button" class="act-b act-reset mn-hold" id="mn-reset"><span class="mn-fill"></span><span class="mn-lab">Azzera tutto</span></button>
     <button type="button" class="act-b" id="mn-as" hidden>Passa all’artifact</button>
     <button type="button" class="act-b" id="mn-bkm">Crea backup</button>
-    <button type="button" class="act-b" id="mn-bkx">Esporta backup su file</button>
+    <button type="button" class="act-b" id="mn-bkx" hidden>Esporta backup su file</button>
     <button type="button" class="act-b" id="mn-bki">Importa backup da file</button>
     <input type="file" id="mn-bkf" accept=".json,application/json,.txt" hidden>
     <button type="button" class="act-b" id="mn-bkb">Ripristina da backup</button>
@@ -8249,7 +8249,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     <h2>Ripristina da backup</h2>
     
     <div id="bk-list" style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto"></div>
-    <button type="button" class="act-b" id="bk-now">Crea un backup adesso</button>
+    <button type="button" class="act-b" id="bk-now" hidden>Crea un backup adesso</button>
     <button type="button" class="act-b" id="bk-back">Indietro</button>
   </div>
   <div class="act-box" id="mn-imp" hidden>
@@ -8283,7 +8283,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function closeMenu() { ov.hidden = true; }
   $('mn-gear').addEventListener('click', openMenu);
   if (window.__SLAVE) { Array.prototype.forEach.call(document.querySelectorAll('#mn-main .mn-i[data-mn], #mn-reset, #mn-as'), function (b) { b.hidden = true; b.style.display = 'none'; }); }
-  (function () { var a = $('mn-as'); if (!a) return; if (!(window.claude && window.claude.use)) a.hidden = false; a.addEventListener('click', function () { try { window.open('https://claude.ai/artifact/Nyf2DS9RJPazT9hWN3raFa', '_blank', 'noopener'); } catch (e) {} }); })();
+  (function () { var a = $('mn-as'); if (!a) return; if (!(window.claude && window.claude.use)) a.hidden = false; a.addEventListener('click', function () { try { window.open('https://claude.ai/artifact/WdtQ5E2rBBNQDRbH4BoNdA', '_blank', 'noopener'); } catch (e) {} }); })();
   window.__mnReopen = function () { flow = null; openMenu(); };
   window.__mnBack = function () { if (!main.hidden) closeMenu(); else if (busy.hidden) panel('main'); };
   ov.addEventListener('click', function (e) { if (e.target === ov && !main.hidden && !fired) closeMenu(); });
@@ -8579,7 +8579,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     Promise.all([window.__backup.list(), dbxP]).then(function (r) {
       var items = r[0].concat(r[1]).sort(function (a, b) { return b.at - a.at; });
       L.textContent = '';
-      if (!items.length) { var q = document.createElement('p'); q.textContent = 'Nessun backup ancora. Il primo viene creato in automatico quando ci sono dati, oppure usa il tasto qui sotto.'; L.appendChild(q); return; }
+      if (!items.length) { var q = document.createElement('p'); q.textContent = 'Nessun backup ancora. Il primo viene creato in automatico quando ci sono dati, oppure tocca “Crea backup” nel menu.'; L.appendChild(q); return; }
       items.forEach(function (it) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'act-b';
         b.textContent = fmt(it.at) + ' · ' + (KIND[it.kind] || it.kind);
@@ -8862,7 +8862,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var bOn = $('bd-on'), bSh = $('bd-sh'), bKy = $('bd-ky'), bUn = $('bd-un'), bOp = $('bd-opts');
     function rd() { var c = { on: true, shift: true, key: true, unread: false }; try { var o = JSON.parse(localStorage.getItem('badge-cfg') || 'null'); if (o && typeof o === 'object') { ['on', 'shift', 'key', 'unread'].forEach(function (k) { if (typeof o[k] === 'boolean') c[k] = o[k]; }); } } catch (e) {} return c; }
     function paint() { var c = rd(); bOn.checked = c.on; bSh.checked = c.shift; bKy.checked = c.key; bUn.checked = c.unread; bOp.hidden = !c.on; }
-    function wr() { var c = { on: bOn.checked, shift: bSh.checked, key: bKy.checked, unread: bUn.checked }; try { localStorage.setItem('badge-cfg', JSON.stringify(c)); } catch (e) {} bOp.hidden = !c.on; try { window.__badgeRetry && window.__badgeRetry(); } catch (e) {} }
+    function wr() { var c = { on: bOn.checked, shift: bSh.checked, key: bKy.checked, unread: bUn.checked }; try { localStorage.setItem('badge-cfg', JSON.stringify(c)); } catch (e) {} bOp.hidden = !c.on; try { if (c.on && window.Notification && navigator.setAppBadge && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} try { window.__badgeRetry && window.__badgeRetry(); } catch (e) {} }
     [bOn, bSh, bKy, bUn].forEach(function (x) { x.addEventListener('change', wr); });
     $('mn-sec-b').addEventListener('click', paint);
   })();
