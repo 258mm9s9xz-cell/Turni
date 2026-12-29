@@ -8088,6 +8088,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
               var nx = cands.filter(function (x) { return x >= nowM; })[0];
               if (nx != null) bn = Math.floor(nx / 60) * 100 + (nx % 60);
             }
+            /* dalle 20:00 il badge mostra il primo orario di domani (turno o obbligo), se domani lavori */
+            if (t.getHours() >= 20 && off >= 0 && off < 6) {
+              var r2 = info(off + 1), row2 = r2 && r2.rows && (r2.rows.filter(function (x) { return norm(x.name) === m; })[0] || r2.rows.filter(function (x) { return norm(x.name).split(' ')[0] === m.split(' ')[0]; })[0]);
+              if (row2 && !row2.off) {
+                var c2 = [], kr2 = /•\s*(\d{1,2})[.:](\d{2})/g, k3;
+                if (row2.t != null && row2.t < 99999) c2.push(row2.t);
+                while ((k3 = kr2.exec(row2.what || ''))) c2.push((+k3[1]) * 60 + (+k3[2]));
+                c2.sort(function (x, y) { return x - y; });
+                if (c2.length) bn = Math.floor(c2[0] / 60) * 100 + (c2[0] % 60);
+              }
+            }
             var ns = kind + '|' + row.what + '|' + row.name; 
             if (!pill) {
               pill = document.createElement('button'); pill.type = 'button'; pill.id = 'me-pill';
