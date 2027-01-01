@@ -3932,7 +3932,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (!L.length) { box.innerHTML = '<p class="none">Nessuna prenotazione attiva</p>'; return; }
     box.innerHTML = L.map(function (x, i) {
       var d = new Date(x.k + 'T12:00:00');
-      return '<button type="button" class="bkrow" data-bki="' + x.b.id + '" data-bkk="' + x.k + '"><i aria-hidden="true"></i><span><b>' + esc(bkWho(x.b)) + (x.b.bn && x.b.bn !== x.b.p ? ' · per ' + esc(x.b.p) : '') + '</b><small>' + esc(cap(fmtShort.format(d))) + ' · ' + esc(x.b.s) + '</small></span></button>';
+      return '<button type="button" class="bkrow" data-bki="' + x.b.id + '" data-bkk="' + x.k + '"><i aria-hidden="true"></i><span><b>' + esc(bkWho(x.b)) + (x.b.bn && x.b.bn !== x.b.p ? ' · per ' + esc(x.b.p) : '') + '</b><small>' + esc(cap(fmtShort.format(d))) + ' · ' + esc(x.b.s) + (x.b.t ? ' · ' + esc(x.b.t) : '') + '</small></span></button>';
     }).join('');
   }
   function openBk(k, id) {
@@ -3946,6 +3946,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         (b.bn && b.bn !== b.p ? '<dt>Per</dt><dd>' + esc(b.p) + '</dd>' : '') +
         '<dt>Data</dt><dd>' + esc(cap(fmtShort.format(d))) + '</dd>' +
         '<dt>Turno</dt><dd>' + esc(b.s) + '</dd>' +
+        (b.t ? '<dt>Causale</dt><dd>' + esc(b.t) + '</dd>' : '') +
         (at ? '<dt>Inviata il</dt><dd>' + pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + ' alle ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + '</dd>' : '') + '</dl>';
     }).join('<div class="bkgap"></div>');
     $('bk-ov').hidden = false;
@@ -7526,7 +7527,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
 
 
   /* ---------- Prenotazioni: ognuno si assegna in anticipo un turno nelle settimane a venire; condivise via Dropbox (/book) ---------- */
-  var BKC={wk:'',p:'',d:null,s:''};
+  var BKC={wk:'',p:'',d:null,s:'',ds:[],t:''};
   function bkMe(){if(window.__SLAVE){var m=mePerson();return m?norm(m.name):''}return 'zero'}
   function bkWeeks(){var out=[],w=defTarget(),p=w.split('-').map(Number);for(var i=0;i<8;i++){out.push(iso(new Date(p[0],p[1]-1,p[2]+7*i)))}return out}
   function bkDate(ws,d){var p=ws.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]+d)}
@@ -7643,9 +7644,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       },function(){return bkPush()});
     }catch(e){return Promise.resolve(false)}
   }
-  function bkAdd(rec){
-    var msg=bkCheck(rec);if(msg){toast(msg);return false}
-    S.books=S.books||[];S.books.push(rec);bkApply();bkSync().then(function(ok){toast(ok?'Turno prenotato e condiviso':'Prenotato, ma NON condiviso: controlla Dropbox')});
+  var bkLastMsg='';
+  function bkAdd(rec,quiet){
+    var msg=bkCheck(rec);bkLastMsg=msg;if(msg){if(!quiet)toast(msg);return false}
+    S.books=S.books||[];S.books.push(rec);bkApply();if(!quiet)bkSync().then(function(ok){toast(ok?'Turno prenotato e condiviso':'Prenotato, ma NON condiviso: controlla Dropbox')});
     try{if(window.__notify)window.__notify({id:'bk-'+rec.id,text:bkNoteText(rec),read:true});0}catch(e){}
     return true;
   }
@@ -7679,7 +7681,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function vPrenota(){
     var minW=bkWeeks()[0],slave=!!window.__SLAVE,me=slave?mePerson():null;
     if(!BKC.wk||BKC.wk<minW)BKC.wk=minW;
-    var wd=WD();if(BKC.d===null||wd.indexOf(BKC.d)<0)BKC.d=wd[0]!==undefined?wd[0]:0;
+    var wd=WD();BKC.ds=(BKC.ds||[]).filter(function(x){return wd.indexOf(x)>=0});if(!BKC.ds.length&&BKC.d!==null&&wd.indexOf(BKC.d)>=0)BKC.ds=[BKC.d];if(!BKC.ds.length)BKC.ds=[wd[0]!==undefined?wd[0]:0];
     if(slave){if(!me)return head('Prenota',false)+'<p class="hint">Scegli prima chi sei (nome utente) per prenotare.</p>';BKC.p=me.id}
     else if(!BKC.p||!S.people.some(function(x){return x.id===BKC.p}))BKC.p=(S.people[0]||{}).id||'';
     var h='<div class="sh"><h2>Prenota un turno</h2><button class="x" type="button" data-act="close">Chiudi</button></div>'+
@@ -7687,22 +7689,43 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       '<div class="lbl">Settimana</div>'+bkCal(minW);
     if(slave)h+='<p class="hint">Prenoti per: <b>'+esc(me.name)+'</b></p>';
     else h+='<label class="f">Per chi<select id="bk-p">'+S.people.map(function(x){return '<option value="'+x.id+'"'+(x.id===BKC.p?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></label>';
-    h+='<div class="lbl">Giorno</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px">'+wd.map(function(d){return '<button class="chip'+(d===BKC.d?' on':'')+'" type="button" data-act="bk-d" data-d="'+d+'">'+bkDayLab(BKC.wk,d)+'</button>'}).join('')+'</div>'+
+    h+='<div class="lbl">Giorni (anche più di uno)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px">'+wd.map(function(d){return '<button class="chip'+(BKC.ds.indexOf(d)>=0?' on':'')+'" type="button" data-act="bk-d" data-d="'+d+'">'+bkDayLab(BKC.wk,d)+'</button>'}).join('')+'</div>'+
       '<div class="lbl">Turno</div>';
     var mains=S.shifts.filter(function(s){return s.kind==='main'}).sort(byTime),secs=S.shifts.filter(function(s){return s.kind==='sec'&&!s.ask&&!s.work});
     mains.forEach(function(s){h+='<button class="item opt'+(BKC.s===s.id?' sel':'')+'" type="button" data-act="bk-s" data-s="'+s.id+'">'+sw(s)+'<span class="tx"><b>'+fmt(smin(s))+'</b></span></button>'});
     secs.forEach(function(s){h+='<button class="item'+(BKC.s===s.id?' sel':'')+'" type="button" data-act="bk-s" data-s="'+s.id+'">'+sw(s)+'<span class="tx"><b>'+esc(s.name)+'</b><span class="sub">'+secSub(s)+'</span></span></button>'});
-    h+='<button class="btn pri" type="button" data-act="bk-go" style="width:100%;margin-top:12px"'+(BKC.s?'':' disabled')+'>Prenota</button>';
+    h+='<label class="f" style="margin-top:12px">Causale (facoltativa)<input id="bk-t" type="text" maxlength="60" placeholder="Es. Visita medica" value="'+esc(BKC.t||'')+'" autocomplete="off"></label>';
+    h+='<button class="btn pri" type="button" data-act="bk-go" style="width:100%;margin-top:12px"'+(BKC.s&&BKC.ds.length?'':' disabled')+'>'+(BKC.ds.length>1?'Prenota '+BKC.ds.length+' giorni':'Prenota')+'</button>';
     var list=bkList(BKC.wk).slice().sort(function(a,b){return a.d-b.d||a.at-b.at});
     h+='<div class="lbl" style="margin-top:14px">Prenotazioni dal '+wkLabel(BKC.wk)+'</div>';
     if(!list.length)h+='<p class="hint">Nessuna prenotazione per questa settimana.</p>';
     list.forEach(function(b){
       var can=!slave||b.by===bkMe();
-      h+='<div class="card" style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="flex:1;min-width:0"><b>'+esc(b.p)+'</b> · '+bkDayLab(b.wk,b.d)+'<br><span class="sub">'+esc(b.s)+'</span></div>'+(can?'<button class="btn" type="button" data-act="bk-del" data-id="'+esc(b.id)+'" style="flex:none;min-height:0;padding:6px 12px">Annulla</button>':'')+'</div>';
+      h+='<div class="card" style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="flex:1;min-width:0"><b>'+esc(b.p)+'</b> · '+bkDayLab(b.wk,b.d)+'<br><span class="sub">'+esc(b.s)+(b.t?' · '+esc(b.t):'')+'</span></div>'+(can?'<button class="btn" type="button" data-act="bk-del" data-id="'+esc(b.id)+'" style="flex:none;min-height:0;padding:6px 12px">Annulla</button>':'')+'</div>';
     });
-    if(!slave)h+='<button class="btn" type="button" data-act="bk-ipg" style="width:100%;margin-top:14px">Impegno</button>';
     return h;
   }
+  /* gli impegni di una volta diventano prenotazioni (con la causale); quelli che non si possono convertire restano com'erano */
+  function bkMigImp(){
+    try{
+      if(window.__SLAVE||!S||!S.imp||!S.imp.length||DRAFT)return;
+      var tk=iso(new Date()),keep=[],n=0;
+      S.imp.forEach(function(im){
+        if(im.date<tk)return;
+        var p=S.people.find(function(x){return x.id===im.p}),sh=S.shifts.find(function(x){return x.id===im.s});
+        if(!p||!sh){keep.push(im);return}
+        var q=im.date.split('-').map(Number),dt=new Date(q[0],q[1]-1,q[2]),mon=new Date(q[0],q[1]-1,q[2]-((dt.getDay()+6)%7)),wk=iso(mon);
+        if(wk<S.weekStart){keep.push(im);return}
+        var rec={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+n,bn:'',wk:wk,p:p.name,d:Math.round((dt-mon)/864e5),kind:sh.kind==='main'?'main':'sec',s:sh.name,by:'zero',at:Date.now()+n};
+        if(im.t)rec.t=im.t;
+        if(bkCheck(rec)){keep.push(im);return}
+        S.books=S.books||[];S.books.push(rec);n++;
+      });
+      S.imp=keep;
+      if(n){bkApply();bkPush()}else save();
+    }catch(e){}
+  }
+  setTimeout(bkMigImp,1500);
   setTimeout(function(){bkSync()},2200);
   setInterval(function(){if(!document.hidden)bkSync()},30000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)bkSync()});
@@ -7765,6 +7788,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   ON(R,'#sheet','change',function(e){
     var t=e.target;
     if(t.id==='bk-p'){BKC.p=t.value;renderSheet();return}
+    if(t.id==='bk-t'){BKC.t=t.value;return}
     if(t.id==='nt'){$('#mainf').hidden=t.value!=='main';$('#secf').hidden=t.value==='main';return}
     if(t.id==='nwk'){$('#nwkyes').hidden=t.value!=='yes';$('#nwkno').hidden=t.value==='yes';return}
     if(t.id==='rnwk'){$('#rnwyes').hidden=t.value!=='yes';$('#rnwno').hidden=t.value==='yes';return}
@@ -7929,12 +7953,21 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'bk-wk':BKC.wk=b.dataset.w;BKC.s='';renderSheet();break;
       case 'bk-cm':BKC.cm=BKC.cm+Number(b.dataset.o);renderSheet();break;
       case 'bk-ipg':if(!window.__SLAVE)openSheet('impegno',{home:!!(ctx&&ctx.home)});break;
-      case 'bk-d':BKC.d=Number(b.dataset.d);renderSheet();break;
-      case 'bk-s':BKC.s=b.dataset.s;renderSheet();break;
+      case 'bk-d':{var bt=$('#bk-t');if(bt)BKC.t=bt.value;var bdn=Number(b.dataset.d),bix=BKC.ds.indexOf(bdn);if(bix>=0)BKC.ds.splice(bix,1);else BKC.ds.push(bdn);BKC.ds.sort(function(x,y){return x-y});renderSheet();break}
+      case 'bk-s':{var bt2=$('#bk-t');if(bt2)BKC.t=bt2.value;BKC.s=b.dataset.s;renderSheet();break}
       case 'bk-go':{
         var bsh=S.shifts.find(function(x){return x.id===BKC.s}),bpp=S.people.find(function(x){return x.id===BKC.p});if(!bsh||!bpp)break;
-        var brec={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),bn:(function(){try{return localStorage.getItem('user-name')||''}catch(e){return ''}})(),wk:BKC.wk,p:bpp.name,d:BKC.d,kind:bsh.kind==='main'?'main':'sec',s:bsh.name,by:bkMe(),at:Date.now()};
-        if(bkAdd(brec)){toast('Turno prenotato');BKC.s='';renderSheet()}
+        var bt3=$('#bk-t');if(bt3)BKC.t=bt3.value;
+        var bnm=(function(){try{return localStorage.getItem('user-name')||''}catch(e){return ''}})(),bok=0,bfail=[],bdays=BKC.ds.slice();
+        if(!bdays.length)break;
+        bdays.forEach(function(dd,ix){
+          var brec={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+ix,bn:bnm,wk:BKC.wk,p:bpp.name,d:dd,kind:bsh.kind==='main'?'main':'sec',s:bsh.name,by:bkMe(),at:Date.now()+ix};
+          var tt=(BKC.t||'').trim().slice(0,60);if(tt)brec.t=tt;
+          if(bkAdd(brec,true))bok++;else bfail.push(bkDayLab(BKC.wk,dd)+' ('+(bkLastMsg||'non disponibile')+')');
+        });
+        if(bok){bkSync().then(function(ok){if(!ok)toast('Prenotato, ma NON condiviso: controlla Dropbox')});BKC.s='';BKC.t='';BKC.ds=[]}
+        toast((bok?(bok===1?'Turno prenotato':bok+' turni prenotati'):'Nessuna prenotazione')+(bfail.length?'. Non disponibili: '+bfail.join(', '):''));
+        renderSheet();
         break}
       case 'bk-del':bkDel(b.dataset.id);renderSheet();break;
       case 'clearyes':Object.keys(S.cells).forEach(function(k){if(!S.cells[k].bk)delete S.cells[k]});S.cells=S.cells;commit();closeSheet();toast('Tutti i turni sono stati cancellati');break;
