@@ -962,7 +962,7 @@ img{max-width:100%}
     --fg: #F3F6FB; --muted: #9DB0C9;
     --accent: #5AA0F2; --accent-fg: #071426; --ink: #0B1420;
     --red: #E02424; --yellow: #F6E58D; --scrim: rgba(3, 8, 16, .66);
-    --c-lavoro: #46C9A0; --c-ferie: #F2A65A; --c-permesso: #A596F5; --c-riposo: #F6E58D; --c-rol: #5AA0F2; --c-nonlav: #8D9AA8;
+    --c-lavoro: #46C9A0; --c-ferie: #F2A65A; --c-permesso: #A596F5; --c-riposo: #F6E58D; --c-rol: #5AA0F2; --c-nonlav: #8D9AA8; --c-book: #E56AA8;
     --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-num: var(--font);
     color-scheme: dark;
@@ -1091,6 +1091,22 @@ img{max-width:100%}
   .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--dotbg, var(--c)); display: inline-block; }
   .legend .legend-extra { display: contents; }
   .cal-actions .ghost { width: 100%; }
+  #bkClose { display: none; }
+  .cell .bkc { position: absolute; top: 3px; right: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--c-book); box-shadow: 0 0 0 2px var(--cell); cursor: pointer; z-index: 2; }
+  .cell .bkc::after { content: ""; position: absolute; inset: -9px; }
+  .legend .c-book { --c: var(--c-book); }
+  .bkbox { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--panel); border: 1.5px solid var(--line); }
+  .bkbox h3 { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .bkbox .none { font-size: 14px; color: var(--muted); }
+  .bkrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; margin-top: 6px; border: 0; border-radius: 12px; background: var(--cell); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+  .bkrow i { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--c-book); }
+  .bkrow span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .bkrow b { font-size: 14px; overflow-wrap: anywhere; }
+  .bkrow small { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .bkinf { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 15px; }
+  .bkinf dt { color: var(--muted); font-size: 13px; font-weight: 700; }
+  .bkinf dd { font-weight: 600; overflow-wrap: anywhere; }
+  .bkgap { height: 1px; background: var(--line); margin: 12px 0; }
 
   /* riepilogo */
   .ledger-wrap { display: flex; flex-direction: column; gap: 12px; }
@@ -1213,8 +1229,10 @@ img{max-width:100%}
       <span class="c-nonlav"><i></i>NL non lavorato</span>
       <span class="legend-extra" id="legendExtra"></span>
       <span>MIX più turni nello stesso giorno</span>
+      <span class="c-book"><i></i>prenotazione (tocca il cerchio)</span>
     </div>
     <div class="cal-actions"><button type="button" class="ghost" id="btnFill"></button></div>
+    <div class="bkbox" id="bkBox"><h3>Prenotazioni future</h3><div id="bkList"></div></div>
   </section>
 
   <section class="ledger-wrap" aria-labelledby="sumTitle">
@@ -1247,6 +1265,16 @@ img{max-width:100%}
     <div id="extra"></div>
     <div id="result"></div>
     <button type="button" class="done" id="shDone">Fatto</button>
+  </div>
+</div>
+<div class="ov" id="bk-ov" hidden>
+  <div class="sheet" id="bk-sheet" role="dialog" aria-modal="true" aria-labelledby="bkT">
+    <div class="sh">
+      <h2 id="bkT">Prenotazione</h2>
+      <button type="button" class="ghost" id="bkClose">Chiudi</button>
+    </div>
+    <div id="bkInfo"></div>
+    <button type="button" class="done" id="bkDone">Fatto</button>
   </div>
 </div>
 </div></template>
@@ -2251,7 +2279,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function genBack() {
     var L = [['nl-ov', 'nl-x'], ['ed-ov', 'ed-x'], ['fr-ov', 'fr-ox'], ['sc-ov', 'sc-ox']];
     for (var i = 0; i < L.length; i++) { var o = document.getElementById(L[i][0]); if (o && !o.hidden) { var x = document.getElementById(L[i][1]); if (x) return x; } }
-    try { var r = document.getElementById('host-presenze').shadowRoot, po = r && r.querySelector('#ov'); if (po && !po.hidden) return r.querySelector('#shClose'); } catch (e) {}
+    try { var r = document.getElementById('host-presenze').shadowRoot, po = r && r.querySelector('#bk-ov'); if (po && !po.hidden) return r.querySelector('#bkClose'); po = r && r.querySelector('#ov'); if (po && !po.hidden) return r.querySelector('#shClose'); } catch (e) {}
     return null;
   }
   function hbUpd() {
@@ -3882,8 +3910,55 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     } catch (e) { return null; }
   }
   function ringDot(ip) { var inf = info(ip.items && ip.items[0] ? ip.items[0].type : 'lavoro'); return '<span class="dot ring' + inf.cls + '"' + inf.style + ' aria-hidden="true"></span>'; }
+  function bkFuture() {
+    var out = [];
+    try {
+      var T = window.__turniState && window.__turniState(), tk = todayKey();
+      ((T && T.books) || []).forEach(function (b) {
+        var w = String(b.wk || '').split('-').map(Number);
+        if (w.length !== 3 || isNaN(w[0])) return;
+        var k = keyOf(new Date(w[0], w[1] - 1, w[2] + Number(b.d || 0)));
+        if (k < tk) return;
+        out.push({ k: k, b: b });
+      });
+    } catch (e) {}
+    out.sort(function (a, c) { return a.k < c.k ? -1 : a.k > c.k ? 1 : (a.b.at || 0) - (c.b.at || 0); });
+    return out;
+  }
+  function bkWho(b) { return b.bn || b.p; }
+  function renderBkList() {
+    var box = $('bkList'); if (!box) return;
+    var L = bkFuture();
+    if (!L.length) { box.innerHTML = '<p class="none">Nessuna prenotazione attiva</p>'; return; }
+    box.innerHTML = L.map(function (x, i) {
+      var d = new Date(x.k + 'T12:00:00');
+      return '<button type="button" class="bkrow" data-bki="' + x.b.id + '" data-bkk="' + x.k + '"><i aria-hidden="true"></i><span><b>' + esc(bkWho(x.b)) + (x.b.bn && x.b.bn !== x.b.p ? ' · per ' + esc(x.b.p) : '') + '</b><small>' + esc(cap(fmtShort.format(d))) + ' · ' + esc(x.b.s) + '</small></span></button>';
+    }).join('');
+  }
+  function openBk(k, id) {
+    var L = bkFuture().filter(function (x) { return x.k === k && (!id || x.b.id === id); });
+    if (!L.length) return;
+    var d = new Date(k + 'T12:00:00');
+    $('bkT').textContent = L.length > 1 ? 'Prenotazioni' : 'Prenotazione';
+    $('bkInfo').innerHTML = L.map(function (x) {
+      var b = x.b, at = b.at ? new Date(b.at) : null;
+      return '<dl class="bkinf"><dt>Richiesta da</dt><dd>' + esc(bkWho(b)) + '</dd>' +
+        (b.bn && b.bn !== b.p ? '<dt>Per</dt><dd>' + esc(b.p) + '</dd>' : '') +
+        '<dt>Data</dt><dd>' + esc(cap(fmtShort.format(d))) + '</dd>' +
+        '<dt>Turno</dt><dd>' + esc(b.s) + '</dd>' +
+        (at ? '<dt>Inviata il</dt><dd>' + pad(at.getDate()) + '/' + pad(at.getMonth() + 1) + ' alle ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + '</dd>' : '') + '</dl>';
+    }).join('<div class="bkgap"></div>');
+    $('bk-ov').hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+  }
+  var bkSig = '';
+  setInterval(function () {
+    try { var sg = bkFuture().map(function (x) { return x.b.id + x.k + x.b.s + x.b.p; }).join('|') + todayKey(); if (sg !== bkSig) { bkSig = sg; renderCalendar(); } } catch (e) {}
+  }, 1500);
+  function closeBk() { if ($('bk-ov').hidden) return; $('bk-ov').hidden = true; document.documentElement.style.overflow = ''; }
   function renderCalendar() {
     var p = P(), y = view.y, m = view.m;
+    var bkd = {}; bkFuture().forEach(function (x) { bkd[x.k] = (bkd[x.k] || 0) + 1; });
     $('calWho').textContent = y + ' · ' + p.name;
     $('calTitle').textContent = cap(fmtMonthName.format(new Date(y, m, 1)));
     var mpre = y + '-' + pad(m + 1), mt = totals(p, mpre);
@@ -3912,9 +3987,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         return '<span class="dot' + inf.cls + (inf.half ? ' half' : '') + '"' + inf.style + ' aria-hidden="true"></span>';
       }).join('') : (ip ? ringDot(ip) : '<span class="dot none" aria-hidden="true"></span>');
       html += '<button type="button" class="' + cls + '"' + (items ? first.style : '') + ' data-date="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' +
-        esc(fmtShort.format(dt) + ': ' + describe(items)) + '"><span class="n">' + d + '</span><span class="dots' + (items && items.length > 1 ? ' multi' : '') + '">' + dots + '</span><span class="tag">' + tag + '</span></button>';
+        esc(fmtShort.format(dt) + ': ' + describe(items)) + '"><span class="n">' + d + '</span><span class="dots' + (items && items.length > 1 ? ' multi' : '') + '">' + dots + '</span><span class="tag">' + tag + '</span>' + (bkd[k] ? '<span class="bkc" role="button" tabindex="0" data-bkd="' + k + '" aria-label="Prenotazione del ' + d + '"></span>' : '') + '</button>';
     }
     $('grid').innerHTML = html;
+    renderBkList();
     var now = new Date();
     $('btnToday').disabled = (view.y === now.getFullYear() && view.m === now.getMonth() && sel === tk);
     renderFill();
@@ -4233,6 +4309,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (c) c.focus();
   }
   $('shClose').addEventListener('click', closeSheet);
+  $('bkClose').addEventListener('click', closeBk);
+  $('bkDone').addEventListener('click', closeBk);
+  $('bk-ov').addEventListener('click', function (ev) { if (ev.target === this) closeBk(); });
+  $('bkList').addEventListener('click', function (ev) { var r = ev.target.closest('.bkrow'); if (r) openBk(r.dataset.bkk, r.dataset.bki); });
+  $('grid').addEventListener('keydown', function (ev) { var bc = ev.target.closest && ev.target.closest('.bkc[data-bkd]'); if (bc && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); openBk(bc.dataset.bkd); } });
   $('shDone').addEventListener('click', closeSheet);
   $('ov').addEventListener('click', function (ev) { if (ev.target === $('ov')) closeSheet(); });
   document.addEventListener('keydown', function (ev) {
@@ -4247,6 +4328,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   });
 
   $('grid').addEventListener('click', function (ev) {
+    var bc = ev.target.closest('.bkc[data-bkd]');
+    if (bc) { ev.stopPropagation(); openBk(bc.dataset.bkd); return; }
     var b = ev.target.closest('.cell[data-date]');
     if (!b) return;
     sel = b.dataset.date;
@@ -5173,7 +5256,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* chiavi temporanee: S.tkeys['idPersona|giorno']=true, solo per la settimana mostrata */
   function tkInit(){if(!S.tkeys||S.tkw!==S.weekStart){S.tkeys={};S.tkw=S.weekStart}}
   /* giorno di chiusura: qualcuno ha "Festivo non lavorato" e nessuno ha un turno principale o di lavoro, l'attivita' resta chiusa e le chiavi non servono */
-  var FNL=/festiv\w*\s+non\s+lavorat/i;
+  var FNL=/festiv[\wàèéìòù]*\s+non\s+lavorat/i;
   function closedDay(d){
     var any=false,work=false;
     S.people.forEach(function(p){
@@ -6947,7 +7030,22 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var evs=remEvents(p),ALL=remAll(),full=evs.filter(function(e){return !e.end}),tim=evs.filter(function(e){return e.end});
     return 'Crea nell’app Calendario, nel calendario “Lavoro”, un evento per ciascun giorno qui sotto, per '+(ALL?remSelIds().map(function(i){return S.people.find(function(x){return x.id===i}).name}).join(', '):p.name)+'. Gli eventi non hanno note e gli eventi di tutto il giorno non hanno avvisi. '+(ALL?'Ogni persona ha il suo evento separato, nel suo orario. Se esiste già un evento dei turni della stessa persona (anche con il vecchio titolo “Turno …”) in quel giorno, aggiornalo; se nello stesso giorno ce n’è uno con più nomi nel titolo, eliminalo.':'Se esiste già un evento di turno di quella persona in quel giorno, aggiornalo.')+' Il titolo va scritto esattamente come indicato.'+
       (full.length?'\n\nEventi di tutto il giorno (data | titolo):\n'+full.map(function(e){return e.iso+' | '+e.title}).join('\n'):'')+
-      (tim.length?'\n\nEventi con orario, con inizio e fine uguali all’ora del turno, così non risultano più in corso dopo quell’ora Per ognuno aggiungi una notifica all’ora esatta del turno (avviso a 0 minuti prima) (data | ora inizio–ora fine | titolo):\n'+tim.map(function(e){return e.iso+' | '+e.start+'–'+e.end+' | '+e.title}).join('\n'):'')+(ALL?'':keyText(p)+alarmText(p)+leaveText(p));
+      (tim.length?'\n\nEventi con orario, con inizio e fine uguali all’ora del turno, così non risultano più in corso dopo quell’ora Per ognuno aggiungi una notifica all’ora esatta del turno (avviso a 0 minuti prima) (data | ora inizio–ora fine | titolo):\n'+tim.map(function(e){return e.iso+' | '+e.start+'–'+e.end+' | '+e.title}).join('\n'):'')+(ALL?keyTextAll():keyText(p)+alarmText(p)+leaveText(p));
+  }
+  /* più persone: gli avvisi chiavi di ciascuna, con il nome nel titolo */
+  function keyEventsAll(){
+    var rows=[];
+    remSelIds().forEach(function(id){
+      var q=S.people.find(function(x){return x.id===id});if(!q)return;
+      remKeyEvents(q).forEach(function(e){rows.push({who:q.name,startIso:e.startIso,endTime:e.endTime,title:q.name+' '+e.title,lab:q.name+' · '+e.lab,t0:e.title})});
+    });
+    rows.sort(function(x,y){return x.startIso<y.startIso?-1:x.startIso>y.startIso?1:x.endTime<y.endTime?-1:x.endTime>y.endTime?1:0});
+    return rows;
+  }
+  function keyTextAll(){
+    var ke=keyEventsAll();if(!ke.length)return '';
+    return '\n\nInoltre crea, sempre nel calendario “Lavoro”, questi eventi con orario (non di tutto il giorno) e senza note, perché in quel momento la persona indicata è l’unica con le chiavi (apertura o chiusura). Inizio e fine coincidono con l’ora indicata (data | ora inizio e fine | titolo):\n'+
+      ke.map(function(e){return e.startIso+' | '+e.endTime+' | '+e.title}).join('\n')+'\nIl titolo va scritto esattamente come indicato, compresi i due punti elenco intorno ad Apertura o Chiusura.';
   }
   function keyText(p){
     var ke=remKeyEvents(p);if(!ke.length)return '';
@@ -6963,7 +7061,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       '<div id="fb2"></div><button class="btn pri" type="button" data-act="rem-copy" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:14px 0 8px">Copia la richiesta per Claude</button><button class="btn" type="button" data-act="rem-go" style="width:100%;height:34px;min-height:0;padding:0 12px;font-size:14px;margin:0 0 14px;color:var(--accent)">Passa a Claude</button>'+
       '<div class="lbl">Eventi da creare · '+esc(weekRange())+'</div>'+
       '<ul class="rem-list">'+ev.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>'+esc(e.title)+'</small></li>'}).join('')+'</ul>'+
-      (function(){var ke=remAll()?[]:remKeyEvents(p);return ke.length?'<div class="lbl">Avvisi chiavi · da solo con le chiavi</div><ul class="rem-list">'+ke.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>'+esc(e.title)+' · alle '+e.endTime+'</small></li>'}).join('')+'</ul>':''})()+
+      (function(){var ke=remAll()?keyEventsAll():remKeyEvents(p);return ke.length?'<div class="lbl">Avvisi chiavi · da solo con le chiavi</div><ul class="rem-list">'+ke.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>'+esc(e.title)+' · alle '+e.endTime+'</small></li>'}).join('')+'</ul>':''})()+
       '<p class="hint">Da questa pagina non posso scrivere nel Calendario. La richiesta si copia da sola quando tocchi il tasto Promemoria: incollala in una chat con Claude dall’app sul telefono e gli eventi vengono creati subito.</p>'+
       (function(){var al=remAll()?[]:remAlarms(p);return al.length?'<div class="lbl">Sveglie · '+hm(alarmSel.min)+' prima</div><ul class="rem-list">'+al.map(function(e){return '<li><b>'+esc(e.lab)+'</b><small>sveglia alle '+hmp(e.wake)+' · '+e.part+' (lavoro dalle '+hmp(e.start)+')</small></li>'}).join('')+'</ul>':''})()+
       '';
