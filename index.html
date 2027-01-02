@@ -746,7 +746,7 @@
   </section>
 
 
-  <div id="app-ver" aria-hidden="true">versione 1.3</div>
+  <div id="app-ver" aria-hidden="true">versione 1.4</div>
   <div id="host-home-sheet"></div>
   <div class="ov" id="nl-ov" hidden role="dialog" aria-modal="true" aria-labelledby="nl-h">
     <div class="sheet">
@@ -5689,7 +5689,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       inner='<span class="mk">'+(st.seg?fmt(rows[i].am):'1')+'</span>';style=' style="--sc:'+colorVar(st.sh)+'"';aria+=': '+esc(st.sh.name);
     }else if(st.k==='sec'){
       cls+=(st.xx?' one strike':' yel'+(st.first&&st.c.m?' man':''));
-      inner=st.xx?'':st.first?'<span class="mk">'+esc(st.sh.name)+(st.c.h?'<br>'+st.c.h+'h':'')+'</span>':'';
+      inner=st.xx?'':st.first?'<span class="mk">'+esc(st.sh.name)+(st.c.h&&hsuf(st.sh.name,st.c.h)?'<br>'+st.c.h+'h':'')+'</span>':'';
       aria+=': '+esc(st.sh.name);
     }else{cls+=' one';aria+=': nessun turno'}
     if(hl===p.id)cls+=' hl';
@@ -5744,9 +5744,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       WD().forEach(function(i){CD=i;
         var c=S.cells[p.id+'|'+i],s=c&&S.shifts.find(function(x){return x.id===c.s});
         var inner='',cls='sc',st='';
-        if(s&&s.kind==='main'){cls+=' on mn';st=' style="--sc:'+colorVar(s)+'"';inner=fmt(smin(s));var sx0=c.x&&S.shifts.find(function(y){return y.id===c.x.s});if(sx0)inner='<span style="display:block;line-height:1.05">'+inner+'</span><small style="display:block;font-size:.62em;line-height:1.05;white-space:nowrap">'+esc(sx0.name)+(c.x.h?' '+c.x.h+'h':'')+'</small>'}
+        if(s&&s.kind==='main'){cls+=' on mn';st=' style="--sc:'+colorVar(s)+'"';inner=fmt(smin(s));var sx0=c.x&&S.shifts.find(function(y){return y.id===c.x.s});if(sx0)inner='<span style="display:block;line-height:1.05">'+inner+'</span><small style="display:block;font-size:.62em;line-height:1.05;white-space:nowrap">'+esc(sx0.name)+hsuf(sx0.name,c.x.h)+'</small>'}
         else if(s&&s.kind==='work'){if(HRS().mode==='cont'||isPT(s)){cls+=' on';st=' style="--sc:'+colorVar(s)+'"';inner=wabbr(s)}}
-        else if(s){cls+=' yel';var s2=c.x&&S.shifts.find(function(y){return y.id===c.x.s});inner=s2?esc(s.name)+(c.h?' '+c.h+'h':'')+'<br>'+esc(s2.name)+(c.x.h?' '+c.x.h+'h':''):esc(s.name)+(c.h?'<br>'+c.h+'h':'')}
+        else if(s){cls+=' yel';var s2=c.x&&S.shifts.find(function(y){return y.id===c.x.s});inner=s2?esc(s.name)+hsuf(s.name,c.h)+'<br>'+esc(s2.name)+hsuf(s2.name,c.x.h):esc(s.name)+(c.h&&hsuf(s.name,c.h)?'<br>'+c.h+'h':'')}
         h+='<td><button class="'+cls+'" type="button" data-d="'+i+'"'+st+'>'+inner+'</button></td>';
       });
       CD=-1;h+='</tr>';
@@ -7793,7 +7793,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!list.length)h+='<p class="hint">Nessuna prenotazione per questa settimana.</p>';
     list.forEach(function(b){
       var can=!slave||b.by===bkMe();
-      h+='<div class="card" style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="flex:1;min-width:0"><b>'+esc(b.p)+'</b> · '+bkDayLab(b.wk,b.d)+'<br><span class="sub">'+esc(b.s)+(b.h?' '+b.h+'h':'')+(b.t?' · '+esc(b.t):'')+'</span></div>'+(can?'<button class="btn" type="button" data-act="bk-del" data-id="'+esc(b.id)+'" style="flex:none;min-height:0;padding:6px 12px">Annulla</button>':'')+'</div>';
+      h+='<div class="card" style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="flex:1;min-width:0"><b>'+esc(b.p)+'</b> · '+bkDayLab(b.wk,b.d)+'<br><span class="sub">'+esc(b.s)+hsuf(b.s,b.h)+(b.t?' · '+esc(b.t):'')+'</span></div>'+(can?'<button class="btn" type="button" data-act="bk-del" data-id="'+esc(b.id)+'" style="flex:none;min-height:0;padding:6px 12px">Annulla</button>':'')+'</div>';
     });
     return h;
   }
