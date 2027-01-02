@@ -746,7 +746,7 @@
   </section>
 
 
-  <div id="app-ver" aria-hidden="true">versione 1.7</div>
+  <div id="app-ver" aria-hidden="true">versione 2.0</div>
   <div id="host-home-sheet"></div>
   <div class="ov" id="nl-ov" hidden role="dialog" aria-modal="true" aria-labelledby="nl-h">
     <div class="sheet">
@@ -1232,11 +1232,11 @@ img{max-width:100%}
     </div>
     <div class="legend" aria-label="Legenda">
       <span class="c-lavoro"><i></i>LAV lavoro</span>
-      <span class="c-ferie"><i></i>FER ferie · ½ FER mezza</span>
-      <span class="c-riposo"><i></i>RIP riposo ½</span>
-      <span class="c-rol"><i></i>ROL ore</span>
-      <span class="c-permesso"><i></i>P permesso (ore)</span>
-      <span class="c-nonlav"><i></i>NL non lavorato</span>
+      <span class="c-ferie" id="lg-ferie"><i></i>FER ferie · ½ FER mezza</span>
+      <span class="c-riposo" id="lg-riposo"><i></i>RIP riposo ½</span>
+      <span class="c-rol" id="lg-rol"><i></i>ROL ore</span>
+      <span class="c-permesso" id="lg-permesso"><i></i>P permesso (ore)</span>
+      <span class="c-nonlav" id="lg-nonlav"><i></i>NL non lavorato</span>
       <span class="legend-extra" id="legendExtra"></span>
       <span>MIX più turni nello stesso giorno</span>
       <span class="c-book"><i></i>prenotazione (doppio tocco sul giorno)</span>
@@ -3461,7 +3461,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       for (i = 0; i < items.length; i++) {
         it = items[i];
         if (it.type === 'ferie_mezza') { r.ferie += 0.5; w -= H / 2; }
-        else if (it.type === 'riposo') { r.riposo += 0.5; w -= H / 2; }
+        else if (it.type === 'riposo') { r.riposo += 0.5; w -= (H > 4 ? H - 4 : H / 2); }   /* con il riposo il dipendente lavora 4 ore (mezza giornata), qualunque sia il contratto */
       }
       w = Math.max(0, w);
       for (i = 0; i < items.length; i++) {
@@ -3500,7 +3500,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     ferie:        { label: 'Ferie', sub: 'giornata intera', tag: 'FER', color: 'ferie' },
     ferie_mezza:  { label: 'Ferie', sub: 'mezza giornata', tag: '½ FER', color: 'ferie', combo: true, half: true },
     riposo:       { label: 'Riposo settimanale', sub: 'mezza giornata', tag: 'RIP', color: 'riposo', combo: true, half: true },
-    rol:          { label: 'ROL', sub: 'permesso a ore', tag: 'ROL', color: 'rol', combo: true, half: false },
+    rol:          { label: 'ROL', sub: 'a ore', tag: 'ROL', color: 'rol', combo: true, half: false },
     permesso:     { label: 'Permesso', sub: 'a ore', tag: 'P', color: 'permesso' },
     non_lavorato: { label: 'Non lavorato', sub: 'nessuna ora', tag: 'NL', color: 'nonlav' }
   };
@@ -3834,6 +3834,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     }
 
     var OFF = null; try { OFF = window.__turniShifts && window.__turniShifts(); } catch (e) {}
+    try { renderLegend(); } catch (e) {}
     try { if (OFF && OFF.length && ensureOfficial(OFF)) { try { scheduleSave(); } catch (e2) {} } } catch (e) {}
     var offBy = {}; (OFF || []).forEach(function (o) { if (!o.work) offBy[nameKey(cleanName(o.name))] = o; });
     try { if (!findCustomByName('Riposo non goduto')) { if (ensureCustom('Riposo non goduto', '#E6A23C')) scheduleSave(); } } catch (e) {}
@@ -3842,22 +3843,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       return '<button type="button" class="opt c-lavoro" data-wk="' + esc(o.name) + '" aria-pressed="' + !!(items && items.some(function (it) { return it.via && nameKey(it.via) === nameKey(cleanName(o.name)); })) + '"><span class="opt-label">' + esc(o.name) + '</span><span class="opt-sub">' + esc(o.sub) + '</span></button>';
     }).join('');
     /* i turni fissi del registro compaiono solo se nel menu principale dei Turni c'è un turno che li corrisponde */
-    var offHas = function (t) {
-      if (t === 'lavoro' || !OFF || !OFF.length) return true;
-      return OFF.some(function (o) {
-        if (o.work) return false;
-        var nm = nameKey(o.name), bt = o.bt && o.bt !== '-' ? o.bt : '';
-        var fe = bt === 'ferie' || (!bt && /ferie/.test(nm));
-        if (t === 'ferie') return fe && !o.partial;
-        if (t === 'ferie_mezza') return fe && o.partial;
-        if (t === 'riposo') return bt === 'riposo' || (!bt && /riposo/.test(nm) && !/non goduto/.test(nm));
-        if (t === 'rol') return bt === 'rol' || (!bt && /^rol/.test(nm));
-        if (t === 'permesso') return bt === 'permesso' || (!bt && /permess/.test(nm));
-        if (t === 'non_lavorato') return o.cnt === 'none' || /^non lavorat/.test(nm);
-        return true;
-      });
-    };
-    var allTypes = ORDER.filter(offHas).concat(state.custom.filter(function (c) { return !OFF || !OFF.length || offBy[nameKey(c.name)] || FNP(c) === 'rng'; }).map(function (c) { return c.id; }));
+    var offHas = function (t) { return offHasT(OFF, t) || !!(items && items.some(function (it) { return it.type === t; })); };
+    var allTypes = ORDER.filter(offHas).concat(state.custom.filter(function (c) { return offBy[nameKey(c.name)] || !!(items && items.some(function (it) { return it.type === c.id; })); }).map(function (c) { return c.id; }));
     (items || []).forEach(function (it) { if (allTypes.indexOf(it.type) < 0) allTypes.push(it.type); });
     var FAVS = ['lavoro', 'ferie', 'ferie_mezza', 'rol'];
     var favSet = function (t) { var c0 = findCustom(t); return FAVS.indexOf(t) >= 0 || !!(c0 && FNP(c0) === 'malattia'); };
@@ -4117,16 +4104,42 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     $('allWrap').hidden = !show;
     if (show) {
       $('allTitle').textContent = 'Tutti, ' + monthName.toLowerCase() + ' ' + view.y;
-      $('allTable').innerHTML = '<thead><tr><th scope="col">Persona</th><th scope="col">Ore</th><th scope="col">Ferie</th><th scope="col">Perm.</th><th scope="col">ROL</th><th scope="col">Riposi</th></tr></thead><tbody>' +
+      var OFFT = null; try { OFFT = window.__turniShifts && window.__turniShifts(); } catch (e) {}
+      var cF = offHasT(OFFT, 'ferie') || offHasT(OFFT, 'ferie_mezza'), cP = offHasT(OFFT, 'permesso'), cR = offHasT(OFFT, 'rol'), cI = offHasT(OFFT, 'riposo');
+      $('allTable').innerHTML = '<thead><tr><th scope="col">Persona</th><th scope="col">Ore</th>' + (cF ? '<th scope="col">Ferie</th>' : '') + (cP ? '<th scope="col">Perm.</th>' : '') + (cR ? '<th scope="col">ROL</th>' : '') + (cI ? '<th scope="col">Riposi</th>' : '') + '</tr></thead><tbody>' +
         state.profiles.map(function (pr) {
           var t = totals(pr, mp);
-          return '<tr><th scope="row">' + esc(pr.name) + '</th><td>' + nh(t.worked) + '</td><td>' + n(t.ferie) + '</td><td>' + n(t.perm) + '</td><td>' + n(t.rol) + '</td><td>' + n(t.riposo / 0.5) + '</td></tr>';
+          return '<tr><th scope="row">' + esc(pr.name) + '</th><td>' + nh(t.worked) + '</td>' + (cF ? '<td>' + n(t.ferie) + '</td>' : '') + (cP ? '<td>' + n(t.perm) + '</td>' : '') + (cR ? '<td>' + n(t.rol) + '</td>' : '') + (cI ? '<td>' + n(t.riposo / 0.5) + '</td>' : '') + '</tr>';
         }).join('') + '</tbody>';
     }
   }
 
+  /* i turni fissi del registro compaiono solo se nel menu Turni c'è un turno creato dall'utente che li corrisponde; senza turni non c'è nessun turno preimpostato */
+  function offHasT(OFF, t) {
+    if (t === 'lavoro') return true;
+    if (!OFF || !OFF.length) return false;
+    return OFF.some(function (o) {
+      if (o.work) return false;
+      var nm = nameKey(o.name), bt = o.bt && o.bt !== '-' ? o.bt : '';
+      var fe = bt === 'ferie' || (!bt && /ferie/.test(nm));
+      if (t === 'ferie') return fe && !o.partial;
+      if (t === 'ferie_mezza') return fe && o.partial;
+      if (t === 'riposo') return bt === 'riposo' || (!bt && /riposo/.test(nm) && !/non goduto/.test(nm));
+      if (t === 'rol') return bt === 'rol' || (!bt && /^rol/.test(nm));
+      if (t === 'permesso') return bt === 'permesso' || (!bt && /permess/.test(nm));
+      if (t === 'non_lavorato') return o.cnt === 'none' || /^non lavorat/.test(nm);
+      return false;
+    });
+  }
+
+
+  window.addEventListener('turni-ready', function () { try { renderLegend(); } catch (e) {} });
   function renderLegend() {
-    $('legendExtra').innerHTML = state.custom.map(function (c) {
+    var OFFL = null; try { OFFL = window.__turniShifts && window.__turniShifts(); } catch (e) {}
+    var lgm = { 'lg-ferie': ['ferie', 'ferie_mezza'], 'lg-riposo': ['riposo'], 'lg-rol': ['rol'], 'lg-permesso': ['permesso'], 'lg-nonlav': ['non_lavorato'] };
+    Object.keys(lgm).forEach(function (id) { var el = $(id); if (el) el.style.display = lgm[id].some(function (t) { return offHasT(OFFL, t); }) ? '' : 'none'; });
+    var lgOff = {}; (OFFL || []).forEach(function (o) { if (!o.work) lgOff[nameKey(cleanName(o.name))] = 1; });
+    $('legendExtra').innerHTML = state.custom.filter(function (c) { return lgOff[nameKey(c.name)]; }).map(function (c) {
       var lk = customLook(c);
       return '<span style="--c:' + lk.c1 + (lk.c2 ? ';--dotbg:linear-gradient(90deg,' + lk.c1 + ' 50%,' + lk.c2 + ' 50%)' : '') + '"><i></i>' + esc(c.name.slice(0, 3).toUpperCase()) + ' ' + esc(c.name) + '</span>';
     }).join('');
@@ -4910,7 +4923,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(/malatt/.test(n))return 'malattia';
     return '';
   }
-  function FN(s){if(!s||s.kind!=='sec'||s.work)return '';return s.fn!==undefined&&s.fn!==null?s.fn:fnGuess(s.name)}
+  function FN(s){if(!s||s.kind!=='sec'||s.work)return '';return s.fn?s.fn:fnGuess(s.name)}
   function fnLabel(f){var r=FNS.filter(function(x){return x[0]===f})[0];return r?r[1]:''}
   function fnSync(s){if(!s||s.kind!=='sec'||s.work)return;var f=s.fn===undefined?fnGuess(s.name):s.fn;s.bt=({ferie:'ferie',riposo:'riposo',rol:'rol',permesso:'permesso',malattia:'malattia'})[f]||'-'}
   /* nomi univoci: un turno ha un solo nome in tutta l'app; nomi quasi uguali (maiuscole, accenti, spazi, piccoli errori) sono considerati lo stesso turno */
@@ -6382,8 +6395,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         '<div id="rnwno"'+(s.work?' hidden':'')+'><div style="margin-top:8px"><label class="f">Durata<select id="rndur">'+op('all','Tutto il giorno',dv)+op('1','1 ora',dv)+op('2','2 ore',dv)+op('3','3 ore',dv)+op('4','4 ore',dv)+op('5','5 ore',dv)+op('6','6 ore',dv)+op('7','7 ore',dv)+op('8','8 ore',dv)+op('9','9 ore',dv)+op('10','10 ore',dv)+op('ask','Scegli le ore ogni volta (1, 2, 3, 4, 7)',dv)+'</select></label></div></div>'+
         '<label class="chk" style="margin-top:10px"><input id="rnrep" type="checkbox"'+(s.norep?'':' checked')+'>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label>'+
         '<label class="chk" style="margin-top:8px"><input id="rnas" type="checkbox"'+(s.assoc?' checked':'')+'>Associabile (insieme a un turno principale)</label>'+
-        '<div style="margin-top:8px"><label class="f">Registro presenze<select id="rncnt">'+op('days','Conta in giorni',cv)+op('hours','Conta in ore',cv)+op('none','Non contare',s.cnt==='none'?'none':cv)+'</select></label></div>'+
-        '<div style="margin-top:8px"><label class="f">Funzione del turno<select id="rnfn">'+fnOpts(FN(s))+'</select></label><p class="hint" style="margin:6px 0 0">L’app riconosce il turno da questa funzione, non dal nome: puoi chiamarlo come vuoi.</p></div>';
+        '<div style="margin-top:8px"><label class="f">Registro presenze<select id="rncnt">'+op('days','Conta in giorni',cv)+op('hours','Conta in ore',cv)+op('none','Non contare',s.cnt==='none'?'none':cv)+'</select></label></div>';
       if(ctx.c1===undefined){ctx.c1=s.col||null;ctx.c2=s.col2||null}
       if(!s.work&&!dotBuiltin(s))h+=colBlock(s);
     }
@@ -6411,7 +6423,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if($('#rnrep')){if($('#rnrep').checked)delete s.norep;else s.norep=true}
       if($('#rnas')){if($('#rnas').checked)s.assoc=true;else delete s.assoc}
       if($('#rncnt')&&!s.work)s.cnt=$('#rncnt').value;
-      if(s.work)delete s.fn;else if($('#rnfn')){s.fn=$('#rnfn').value}
+      if(s.work)delete s.fn;else{var g0=fnGuess(n);if(g0)s.fn=g0}
       fnSync(s);
       if(old!==n&&window.__presRename)try{window.__presRename(old,n)}catch(e){}
       if(!s.work)try{
@@ -6435,7 +6447,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     h+='<div class="lbl">Secondari</div>';
     if(!secs.length)h+='<p class="hint">Nessun turno.</p>';
     secs.forEach(function(s){
-      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.work?'Giornata lavorata · '+(s.hrs?s.hrs+' ore':'ore da contratto'):s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+(FN(s)?' · Funzione: '+fnLabel(FN(s)):'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
+      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.work?'Giornata lavorata · '+(s.hrs?s.hrs+' ore':'ore da contratto'):s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
     });
     h+='<div class="lbl">Aggiungi un turno</div><div class="card">'+
       '<div class="fg"><label class="f">Tipo<select id="nt"><option value="main">Principale (orario di entrata o uscita)</option><option value="sec">Secondario (ferie, riposo…)</option></select></label>'+
@@ -6444,7 +6456,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         '<label class="chk"><input id="nsg" type="checkbox">Una sola persona al giorno</label></div>'+
       '<div id="secf" hidden><label class="f">Giornata<select id="nwk"><option value="no">Non lavorata (ferie, riposo, permessi…)</option><option value="yes">Lavorata</option></select></label>'+
       '<div id="nwkyes" hidden><label class="f" style="margin-top:8px">Ore<select id="nwh"><option value="0">Come da contratto del dipendente</option><option value="1">1 ore</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option></select></label><p class="hint" style="margin:6px 0 0">Le ore oltre l’orario del dipendente finiscono nel riposo non goduto.</p></div>'+
-      '<div id="nwkno"><label class="f" style="margin-top:8px">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p></div><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><div style="margin-top:8px"><label class="f">Funzione del turno<select id="nfn"><option value="auto">Riconosci dal nome</option>'+FNS.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label></div><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
+      '<div id="nwkno"><label class="f" style="margin-top:8px">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p></div><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
       '<div style="margin-top:14px"><button class="btn pri" type="button" data-act="adds" style="width:100%">Aggiungi turno</button></div></div>';
     return h;
   }
@@ -7529,7 +7541,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         S.people.forEach(function(p){var k=p.id+'|'+h.d,c=S.cells[k],sh=c&&S.shifts.find(function(x){return x.id===c.s});if(sh&&FN(sh)==='fnl')delete S.cells[k]});
       }else{
         var f=fnlShift();
-        if(!f){toast('Nessun turno ha la funzione “Festivo non lavorato”: impostala in Turni, Modifica turno');okA=false;return}
+        if(!f){toast('Manca il turno “Festivo non lavorato”: crealo nel menu Turni');okA=false;return}
         S.people.forEach(function(p){S.cells[p.id+'|'+h.d]={s:f.id,m:true}});
       }
     });
@@ -7606,7 +7618,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!ctx)ctx={};
     if(!ctx.hq)ctx.hq=w.list.filter(function(h){return S.days[h.d]}).map(function(h){return {d:h.d,name:h.name,date:h.date,work:null,hot:false,n:4}});
     var hq=ctx.hq,warn='';
-    if(hq.length)warn='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Festivi nella settimana '+rng+'</b><br>Il festivo sarà lavorato? Se rispondi “No”, assegno “Festivo non lavorato” a tutti.'+(fnlShift()?'':'<div style="margin-top:8px;color:var(--red)"><b>Attenzione:</b> nessun turno ha la funzione “Festivo non lavorato”. Impostala in Turni, Modifica turno.</div>')+
+    if(hq.length)warn='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Festivi nella settimana '+rng+'</b><br>Il festivo sarà lavorato? Se rispondi “No”, assegno “Festivo non lavorato” a tutti.'+(fnlShift()?'':'<div style="margin-top:8px;color:var(--red)"><b>Attenzione:</b> manca il turno “Festivo non lavorato”. Crealo nel menu Turni con quel nome.</div>')+
       hq.map(function(h,i){return '<div style="margin-top:10px"><div style="margin-bottom:6px">'+DAYFULL[h.d]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+' · '+esc(h.name)+'</div><div class="row2"><button class="btn'+(h.work===true?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="1">Sì, lavorato</button><button class="btn'+(h.work===false?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="0">No</button></div>'+
         '<div style="margin:10px 0 6px">Attivare Opzione Donna?</div><div class="row2"><button class="btn'+(h.hot?' pri':'')+'" type="button" data-act="crea-hot" data-i="'+i+'" data-w="1">Sì</button><button class="btn'+(!h.hot?' pri':'')+'" type="button" data-act="crea-hot" data-i="'+i+'" data-w="0">No</button></div>'+
         (h.hot?'<div style="margin:10px 0 6px">Quanti giorni prima del festivo? (oltre al festivo)</div><div style="display:flex;gap:6px">'+[0,1,2,3,4].map(function(n){return '<button class="btn'+(h.n===n?' pri':'')+'" style="flex:1;padding:0" type="button" data-act="crea-hn" data-i="'+i+'" data-n="'+n+'">'+n+'</button>'}).join('')+'</div>':'')+'</div>'}).join('')+'</div>';
