@@ -746,7 +746,7 @@
   </section>
 
 
-  <div id="app-ver" aria-hidden="true">versione 1.4</div>
+  <div id="app-ver" aria-hidden="true">versione 1.7</div>
   <div id="host-home-sheet"></div>
   <div class="ov" id="nl-ov" hidden role="dialog" aria-modal="true" aria-labelledby="nl-h">
     <div class="sheet">
@@ -1564,7 +1564,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   <div class="tbl" id="tbl"></div>
   <div class="status" style="margin-top:6px"><span id="seeing"></span></div>
   
-  <div class="acts3" style="display:flex;flex-direction:column;gap:8px;margin-top:-4px"><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-print" style="color:var(--green)">Stampa</button></div></div><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-rem" style="color:var(--yellow)">Promemoria</button></div><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-clr" style="color:var(--red)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Cancella turni</button></div></div></div>
+  <div class="acts3" style="display:flex;flex-direction:column;gap:8px;margin-top:-4px"><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-print" style="color:var(--green)">Stampa</button></div></div><div style="display:flex;gap:10px"><div style="flex:1;min-width:0"><button class="btn" type="button" id="home-rem" style="color:var(--yellow)">Promemoria</button></div></div></div>
 
   <section>
     <div class="sec-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 10h17M9.5 10v9.5M15 10v9.5"/></svg>Riepilogo settimana</div>
@@ -3857,10 +3857,10 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         return true;
       });
     };
-    var allTypes = ORDER.filter(offHas).concat(state.custom.filter(function (c) { return !OFF || !OFF.length || offBy[nameKey(c.name)] || /^riposo non goduto$/i.test(c.name || ''); }).map(function (c) { return c.id; }));
+    var allTypes = ORDER.filter(offHas).concat(state.custom.filter(function (c) { return !OFF || !OFF.length || offBy[nameKey(c.name)] || FNP(c) === 'rng'; }).map(function (c) { return c.id; }));
     (items || []).forEach(function (it) { if (allTypes.indexOf(it.type) < 0) allTypes.push(it.type); });
     var FAVS = ['lavoro', 'ferie', 'ferie_mezza', 'rol'];
-    var favSet = function (t) { var c0 = findCustom(t); return FAVS.indexOf(t) >= 0 || !!(c0 && /malatt/i.test(c0.name || '')); };
+    var favSet = function (t) { var c0 = findCustom(t); return FAVS.indexOf(t) >= 0 || !!(c0 && FNP(c0) === 'malattia'); };
     var hidOn = false;
     var optBtn = function (t) {
       var i = info(t);
@@ -4104,7 +4104,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       ['Giorni non lavorati', n(a.nl), n(b.nl)]
     ];
     state.custom.forEach(function (c) {
-      if (/^riposo non goduto$/i.test(c.name || '')) return;   /* il saldo è nella sezione Riposo non goduto */
+      if (FNP(c) === 'rng') return;   /* il saldo è nella sezione Riposo non goduto */
       if (c.hourly) rows.push([esc(c.name) + ' (ore)', n(a.hrs[c.id] || 0), n(b.hrs[c.id] || 0)]);
       else rows.push([esc(c.name) + ' (giorni)', n(a.cnt[c.id] || 0), n(b.cnt[c.id] || 0)]);
     });
@@ -4143,7 +4143,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function ripArretrato(p) {
     if (!p || !p.days) return null;
     var adj = adjOf(p), rec = 0;
-    var recIds = {}, ngIds = {}, acc = 0; state.custom.forEach(function (c) { if (/recuper/i.test(c.name || '')) recIds[c.id] = 1; if (/non goduto/i.test(c.name || '')) ngIds[c.id] = 1; });
+    var recIds = {}, ngIds = {}, acc = 0; state.custom.forEach(function (c) { if (FNP(c) === 'recupero') recIds[c.id] = 1; if (FNP(c) === 'rng') ngIds[c.id] = 1; });
     Object.keys(p.days).forEach(function (k) {
       (p.days[k] || []).forEach(function (it) { if (recIds[it.type]) rec += Number(it.hours) || Number(p.hours) || 8; if (ngIds[it.type]) acc += Number(it.hours) || 4; });
     });
@@ -4313,7 +4313,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         p.days[sel] = [newItem(t)];
         var cuP = state.custom.filter(function (x) { return x.id === t; })[0];
         if (cuP && /orario\s*pieno/i.test(cuP.name)) p.days[sel] = pienoItems(p, items);
-        else if (cuP && /^riposo non goduto$/i.test(cuP.name) && p.days[sel] && p.days[sel][0] && !p.days[sel][0].hours) p.days[sel][0].hours = 4;
+        else if (cuP && FNP(cuP) === 'rng' && p.days[sel] && p.days[sel][0] && !p.days[sel][0].hours) p.days[sel][0].hours = 4;
       }
       commit('[data-type="' + t + '"]');
       maybeClose();
@@ -4600,7 +4600,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if (items.length > 1 && !items[1].ex) return items;
     if (items.length > 1 && old.some(function (x) { return x.type === 'riposo'; })) { var rn2 = ensureCustom('Riposo non goduto', '#E6A23C'); if (rn2) return [items[0], { type: rn2, hours: 4, ex: true }]; }
     if (items.length > 1) { if (old.length === 2 && old[0].type === 'lavoro' && old[1].ex && Math.abs((Number(old[1].hours) || 0) - 4) < 1e-6) return [items[0], Object.assign({}, old[1])]; return items; }
-    var rnIds = {}; state.custom.forEach(function (c) { if (/^riposo non goduto$/i.test(c.name || '')) rnIds[c.id] = 1; });
+    var rnIds = {}; state.custom.forEach(function (c) { if (FNP(c) === 'rng') rnIds[c.id] = 1; });
     if (old.length === 2 && old[0].type === 'lavoro' && old[1].ex && rnIds[old[1].type]) return old.map(function (x) { return Object.assign({}, x); });
     if (old.some(function (x) { return x.type === 'riposo'; })) {
       var H = Number(prof && prof.hours) || 8, rn = ensureCustom('Riposo non goduto', '#E6A23C');
@@ -4626,6 +4626,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* Un giorno si compila (o si aggiorna) solo se è vuoto oppure contiene ancora esattamente quello che
      era stato scritto in automatico. Se lo cambi o lo cancelli tu, non viene più toccato. */
   /* ogni turno del menu Turni ha la sua voce nel registro, con le stesse impostazioni (conteggio a giorni o a ore) */
+  /* funzione di una voce del registro: la prende dal turno del menu Turni con lo stesso nome, altrimenti la ricava dal nome */
+  var _fnc = null, _fnt = 0;
+  function FNP(c) {
+    var t = Date.now(); if (!_fnc || t - _fnt > 400) { _fnc = {}; try { (window.__turniShifts() || []).forEach(function (o) { _fnc[nameKey(o.name)] = o.fn; }); } catch (e) {} _fnt = t; }
+    var k = nameKey(c && c.name || ''); if (_fnc[k] !== undefined && _fnc[k] !== null) return _fnc[k];
+    return window.__fnGuess ? window.__fnGuess(c && c.name) : '';
+  }
   function ensureOfficial(shifts) {
     var ch = false, palO = ['#5AA0F2', '#E6A23C', '#8E8AE6', '#4CB782', '#E36FA0', '#D9C24A'];
     (shifts || []).forEach(function (sh) {
@@ -4656,7 +4663,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         changed = true;
       }
       var usedT = {}; state.profiles.forEach(function (pr) { Object.keys(pr.days || {}).forEach(function (k) { pr.days[k].forEach(function (it) { usedT[it.type] = 1; }); }); });
-      var nc = state.custom.filter(function (c) { return okN[nameKey(c.name)] || usedT[c.id] || /^riposo non goduto$|orario\s*pieno|recuper/i.test(c.name || ''); });
+      var nc = state.custom.filter(function (c) { return okN[nameKey(c.name)] || usedT[c.id] || FNP(c) === 'rng' || FNP(c) === 'recupero' || /orario\s*pieno/i.test(c.name || ''); });
       if (nc.length !== state.custom.length) { state.custom = nc; changed = true; }
     }
     var byName = {};
@@ -4811,7 +4818,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   }
   function isStale(){return !!(S&&S.weekStart&&S.weekStart<iso(planMonday()))}
   /* Malattia con data di fine oltre la settimana: S.sick=[{p,s,c,from,to}], riassegnata da sola nelle settimane successive */
-  function isSick(sh){return !!sh&&/malatt/i.test(sh.name)}
+  function isSick(sh){return !!sh&&FN(sh)==='malattia'}
   function sickKeep(){
     if(!S.sick||!S.sick.length)return;
     var wd=WD(),last=wd[wd.length-1];
@@ -4869,6 +4876,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     var pl=$('#pills');
     CRN=[pl&&pl.parentNode,$('#tg-x'),$('#tgs'),$('#dayhead'),$('#kalert'),$('#tbl')].map(function(n){return n&&{n:n,p:n.parentNode,x:n.nextSibling}}).filter(Boolean);
     CRN.forEach(function(o){m.appendChild(o.n)});
+    var cw=$('#crea-warn'),dh0=$('#dayhead');if(cw&&dh0)m.insertBefore(cw,dh0);
     try{renderAll()}catch(e){}
   }
   function crRestore(){
@@ -4886,6 +4894,34 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* una bozza assegnata diventa la settimana della pagina Turni quando arriva il suo lunedì */
   /* Turni assegnabili = solo quelli creati nel menu Turni: unisco i doppioni (stesso nome) e ripulisco i riferimenti a turni inesistenti */
   function nkS(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim()}
+  /* Funzione di un turno secondario: e' scelta dall'utente (campo fn) e non dipende piu' dal nome. Se manca, la ricavo dal nome in modo tollerante. */
+  var FNS=[['','Nessuna (nessun comportamento speciale)'],['ferie','Ferie'],['rol','ROL'],['riposo','Riposo'],['rng','Riposo non goduto'],['recupero','Recupero'],['permesso','Permesso'],['malattia','Malattia'],['fnl','Festivo non lavorato'],['fl','Festivo lavorato (intera giornata)'],['fl4','Festivo lavorato 4 ore']];
+  function fnGuess(name){
+    var n=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+    if(/festiv\w*\s+non\s+lavorat/.test(n))return 'fnl';
+    if(/festiv\w*\s+lavorat\w*\s*(4|quattro)/.test(n))return 'fl4';
+    if(/festiv\w*\s+lavorat/.test(n))return 'fl';
+    if(/non\s+goduto|riposo\s+goduto/.test(n))return 'rng';
+    if(/recuper/.test(n))return 'recupero';
+    if(/ferie/.test(n))return 'ferie';
+    if(/riposo/.test(n))return 'riposo';
+    if(/(^|[^a-z])rol([^a-z]|$)/.test(n))return 'rol';
+    if(/permess/.test(n))return 'permesso';
+    if(/malatt/.test(n))return 'malattia';
+    return '';
+  }
+  function FN(s){if(!s||s.kind!=='sec'||s.work)return '';return s.fn!==undefined&&s.fn!==null?s.fn:fnGuess(s.name)}
+  function fnLabel(f){var r=FNS.filter(function(x){return x[0]===f})[0];return r?r[1]:''}
+  function fnSync(s){if(!s||s.kind!=='sec'||s.work)return;var f=s.fn===undefined?fnGuess(s.name):s.fn;s.bt=({ferie:'ferie',riposo:'riposo',rol:'rol',permesso:'permesso',malattia:'malattia'})[f]||'-'}
+  /* nomi univoci: un turno ha un solo nome in tutta l'app; nomi quasi uguali (maiuscole, accenti, spazi, piccoli errori) sono considerati lo stesso turno */
+  function nkN(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
+  function lev(a,b){var m=a.length,n=b.length,i,j,p=[],c;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){var q=[i];for(j=1;j<=n;j++){c=a.charAt(i-1)===b.charAt(j-1)?0:1;q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+c)}p=q}return p[n]}
+  function nameSim(a,b){var x=nkN(a),y=nkN(b);if(!x||!y)return false;if(x===y)return true;if(x.replace(/\D/g,'')!==y.replace(/\D/g,''))return false;var d=lev(x,y);return (d<=2&&Math.min(x.length,y.length)>=4)||d/Math.max(x.length,y.length)<=0.2}
+  function nameClash(name,exceptId){return S.shifts.filter(function(s){return s.kind==='sec'&&s.id!==exceptId&&nameSim(s.name,name)})[0]||null}
+  function durKey(s){return s.work?'w':(s.ask?'ask':(s.fix?String(s.fix):'all'))}
+  function fnClash(fn,probe,exceptId){if(!fn)return null;return S.shifts.filter(function(s){return s.kind==='sec'&&!s.work&&s.id!==exceptId&&FN(s)===fn&&durKey(s)===durKey(probe)})[0]||null}
+  function fnOpts(cur){return FNS.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')}
+  window.__fnGuess=fnGuess;
   function dedupShifts(o){
     try{
       if(!o||!Array.isArray(o.shifts))return;
@@ -5084,7 +5120,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     try{return (S.shifts||[]).filter(function(s){return s.kind==='sec'}).map(function(s){
       if(s.work)return {name:s.name,work:true,hrs:Number(s.hrs)||0,sub:'Giornata lavorata · '+(s.hrs?s.hrs+(s.hrs===1?' ora':' ore'):'come da contratto')};
       var lk=dotLooks()[s.id]||{};
-      return {name:s.name,bt:s.bt||'',partial:!!(s.ask||s.fix),c1:lk.c1,c2:lk.c2||null,fixed:!!lk.fixed,cnt:s.cnt||(s.ask?'hours':'days'),sub:(s.fix?s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Scegli le ore':'Tutta la giornata'))+' · conta in '+((s.cnt||(s.ask?'hours':'days'))==='hours'?'ore':'giorni')}})}catch(e){return null}
+      return {name:s.name,bt:s.bt||'',fn:FN(s),partial:!!(s.ask||s.fix),c1:lk.c1,c2:lk.c2||null,fixed:!!lk.fixed,cnt:s.cnt||(s.ask?'hours':'days'),sub:(s.fix?s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Scegli le ore':'Tutta la giornata'))+' · conta in '+((s.cnt||(s.ask?'hours':'days'))==='hours'?'ore':'giorni')}})}catch(e){return null}
   };
   window.__turniOpen=function(v){try{openSheet(v,v==='import'?{home:true}:null)}catch(e){}};
   var KNOWN='turni-known-v1';
@@ -5215,7 +5251,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     [c,c&&c.x].forEach(function(q){
       if(!q||out)return;
       var sh=S.shifts.find(function(x){return x.id===q.s});
-      if(sh&&sh.kind==='sec'&&/rol/i.test(sh.name)&&Number(q.h)===7)out={sh:sh,c:q};
+      if(sh&&sh.kind==='sec'&&FN(sh)==='rol'&&Number(q.h)===7)out={sh:sh,c:q};
     });
     return out;
   }
@@ -5333,14 +5369,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* chiavi temporanee: S.tkeys['idPersona|giorno']=true, solo per la settimana mostrata */
   function tkInit(){if(!S.tkeys||S.tkw!==S.weekStart){S.tkeys={};S.tkw=S.weekStart}}
   /* giorno di chiusura: qualcuno ha "Festivo non lavorato" e nessuno ha un turno principale o di lavoro, l'attivita' resta chiusa e le chiavi non servono */
-  var FNL=/festiv[\wàèéìòù]*\s+non\s+lavorat/i;
+  var FNL={test:function(){return false}};
   function closedDay(d){
     var any=false,work=false;
     S.people.forEach(function(p){
       var c=S.cells[p.id+'|'+d],sh=c&&S.shifts.find(function(x){return x.id===c.s});
       if(!sh)return;
       var sx=c&&c.x&&S.shifts.find(function(x){return x.id===c.x.s});
-      if((sh.kind==='sec'&&FNL.test(sh.name))||(sx&&sx.kind==='sec'&&FNL.test(sx.name)))any=true;
+      if((sh.kind==='sec'&&FN(sh)==='fnl')||(sx&&sx.kind==='sec'&&FN(sx)==='fnl'))any=true;
       else if(sh.kind==='main'||sh.kind==='work')work=true;
     });
     return any&&!work;
@@ -5805,8 +5841,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     try{
       if(!sh)return;
       var parts=[],hn=holOf(d),l=spDay(d);
-      if(hn&&!/festiv/i.test(sh.name||''))parts.push('è festivo: '+hn);
-      if(l.length&&/ferie|riposo|rol|recuper/i.test(sh.name||''))parts.push(l.join(' · '));
+      if(hn&&['fnl','fl','fl4'].indexOf(FN(sh))<0)parts.push('è festivo: '+hn);
+      if(l.length&&['ferie','riposo','rol','recupero'].indexOf(FN(sh))>=0)parts.push(l.join(' · '));
       if(parts.length)toast('Attenzione, '+DAYFULL[d]+' '+dayText(d)+': '+parts.join(' · '),6500);
     }catch(e){}
   }
@@ -6255,7 +6291,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     return nc;
   }
   function recOk(sh,pid,h){
-    if(!sh||!/recuper/i.test(sh.name||'')||typeof window.__ripAvail!=='function')return true;
+    if(!sh||FN(sh)!=='recupero'||typeof window.__ripAvail!=='function')return true;
     var pp=S.people.find(function(x){return x.id===pid});if(!pp)return true;
     var a=window.__ripAvail(pp.name);
     if(a<=0){toast('Nessun riposo non goduto da recuperare');return false}
@@ -6334,7 +6370,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function vRenShift(){
     var s=S.shifts.find(function(x){return ctx&&x.id===ctx.sid});
     if(!s)return head('Modifica turno',false);
-    var h=head('Modifica turno',false)+'<div class="fg"><label class="f">Nome<input id="rns" type="text" maxlength="24" value="'+esc(s.name)+'" autocomplete="off"></label></div>';
+    var h=head('Modifica turno',false)+'<div class="fg"><label class="f">Nome<input id="rns" type="text" maxlength="24" value="'+esc(s.name)+'" autocomplete="off"></label></div><div id="rns-sug"></div>';
     if(s.kind==='main'){
       h+='<div style="margin-top:8px"><label class="f">Orario<input id="rnst" type="time" value="'+esc(s.time||'09:00')+'"></label></div>'+
         '<label class="chk"><input id="rnsg" type="checkbox"'+(s.single?' checked':'')+'>Una sola persona al giorno</label>';
@@ -6346,7 +6382,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
         '<div id="rnwno"'+(s.work?' hidden':'')+'><div style="margin-top:8px"><label class="f">Durata<select id="rndur">'+op('all','Tutto il giorno',dv)+op('1','1 ora',dv)+op('2','2 ore',dv)+op('3','3 ore',dv)+op('4','4 ore',dv)+op('5','5 ore',dv)+op('6','6 ore',dv)+op('7','7 ore',dv)+op('8','8 ore',dv)+op('9','9 ore',dv)+op('10','10 ore',dv)+op('ask','Scegli le ore ogni volta (1, 2, 3, 4, 7)',dv)+'</select></label></div></div>'+
         '<label class="chk" style="margin-top:10px"><input id="rnrep" type="checkbox"'+(s.norep?'':' checked')+'>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label>'+
         '<label class="chk" style="margin-top:8px"><input id="rnas" type="checkbox"'+(s.assoc?' checked':'')+'>Associabile (insieme a un turno principale)</label>'+
-        '<div style="margin-top:8px"><label class="f">Registro presenze<select id="rncnt">'+op('days','Conta in giorni',cv)+op('hours','Conta in ore',cv)+op('none','Non contare',s.cnt==='none'?'none':cv)+'</select></label></div>';
+        '<div style="margin-top:8px"><label class="f">Registro presenze<select id="rncnt">'+op('days','Conta in giorni',cv)+op('hours','Conta in ore',cv)+op('none','Non contare',s.cnt==='none'?'none':cv)+'</select></label></div>'+
+        '<div style="margin-top:8px"><label class="f">Funzione del turno<select id="rnfn">'+fnOpts(FN(s))+'</select></label><p class="hint" style="margin:6px 0 0">L’app riconosce il turno da questa funzione, non dal nome: puoi chiamarlo come vuoi.</p></div>';
       if(ctx.c1===undefined){ctx.c1=s.col||null;ctx.c2=s.col2||null}
       if(!s.work&&!dotBuiltin(s))h+=colBlock(s);
     }
@@ -6357,7 +6394,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!s)return;
     if(s.kind==='sec'&&ctx.c1!==undefined){if(ctx.c1){s.col=ctx.c1;if(ctx.c2&&ctx.c2!==ctx.c1)s.col2=ctx.c2;else delete s.col2}else{delete s.col;delete s.col2}}
     if(!n){toast('Il nome non può essere vuoto');return}
-    if(s.kind==='sec'&&S.shifts.some(function(x){return x.id!==s.id&&x.kind==='sec'&&nkS(x.name)===nkS(n)})){toast('Esiste già un turno con questo nome');return}
+    if(s.kind==='sec'){var cl1=nameClash(n,s.id);if(cl1){toast('Esiste già il turno «'+cl1.name+'»: un turno ha un solo nome');return}
+      if($('#rnfn')&&$('#rnwk')&&$('#rnwk').value!=='yes'){var dv1=$('#rndur')?$('#rndur').value:'all',pr={work:false,ask:dv1==='ask',fix:(dv1!=='all'&&dv1!=='ask')?Number(dv1):0};var fc1=fnClash($('#rnfn').value,pr,s.id);if(fc1){toast('Esiste già «'+fc1.name+'» con questa funzione: ogni turno ha la sua');return}}}
     var old=s.name,oldCnt=s.cnt;
     if(s.kind==='main'){
       var tm=$('#rnst')?$('#rnst').value:'';
@@ -6373,6 +6411,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       if($('#rnrep')){if($('#rnrep').checked)delete s.norep;else s.norep=true}
       if($('#rnas')){if($('#rnas').checked)s.assoc=true;else delete s.assoc}
       if($('#rncnt')&&!s.work)s.cnt=$('#rncnt').value;
+      if(s.work)delete s.fn;else if($('#rnfn')){s.fn=$('#rnfn').value}
+      fnSync(s);
       if(old!==n&&window.__presRename)try{window.__presRename(old,n)}catch(e){}
       if(!s.work)try{
         var same=function(nm){return S.shifts.some(function(x){return x!==s&&String(x.name).trim().toLowerCase()===String(nm).trim().toLowerCase()})};
@@ -6395,16 +6435,16 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     h+='<div class="lbl">Secondari</div>';
     if(!secs.length)h+='<p class="hint">Nessun turno.</p>';
     secs.forEach(function(s){
-      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.work?'Giornata lavorata · '+(s.hrs?s.hrs+' ore':'ore da contratto'):s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
+      h+='<div class="prow"><span style="display:flex;align-items:center;gap:10px">'+sw(s)+'<span><b>'+esc(s.name)+'</b>'+'<br><small style="color:var(--muted)">'+(s.work?'Giornata lavorata · '+(s.hrs?s.hrs+' ore':'ore da contratto'):s.fix?'Dura '+s.fix+(s.fix===1?' ora':' ore'):(s.ask?'Chiede le ore (1, 2, 3, 4, 7)':'Tutto il giorno'))+(s.assoc?' · Associabile':'')+(FN(s)?' · Funzione: '+fnLabel(FN(s)):'')+'</small>'+'</span></span><span class="acts"><button class="btn sm" type="button" data-act="rens" data-id="'+s.id+'">Modifica</button><button class="btn sm dng" type="button" data-act="dels" data-id="'+s.id+'">Elimina</button></span></div>';
     });
     h+='<div class="lbl">Aggiungi un turno</div><div class="card">'+
       '<div class="fg"><label class="f">Tipo<select id="nt"><option value="main">Principale (orario di entrata o uscita)</option><option value="sec">Secondario (ferie, riposo…)</option></select></label>'+
-      '<label class="f">Nome<input id="ns" type="text" maxlength="24" placeholder="Es. Entrata posticipata" autocomplete="off"></label></div>'+
+      '<label class="f">Nome<input id="ns" type="text" maxlength="24" placeholder="Es. Entrata posticipata" autocomplete="off"></label></div><div id="ns-sug"></div>'+
       '<div id="mainf"><div style="margin-top:8px"><label class="f">Orario<input id="nst" type="time" value="10:30"></label></div>'+
         '<label class="chk"><input id="nsg" type="checkbox">Una sola persona al giorno</label></div>'+
       '<div id="secf" hidden><label class="f">Giornata<select id="nwk"><option value="no">Non lavorata (ferie, riposo, permessi…)</option><option value="yes">Lavorata</option></select></label>'+
       '<div id="nwkyes" hidden><label class="f" style="margin-top:8px">Ore<select id="nwh"><option value="0">Come da contratto del dipendente</option><option value="1">1 ore</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option></select></label><p class="hint" style="margin:6px 0 0">Le ore oltre l’orario del dipendente finiscono nel riposo non goduto.</p></div>'+
-      '<div id="nwkno"><label class="f" style="margin-top:8px">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p></div><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
+      '<div id="nwkno"><label class="f" style="margin-top:8px">Durata<select id="ndur"><option value="all">Tutto il giorno</option><option value="1">1 ora</option><option value="2">2 ore</option><option value="3">3 ore</option><option value="4">4 ore</option><option value="5">5 ore</option><option value="6">6 ore</option><option value="7">7 ore</option><option value="8">8 ore</option><option value="9">9 ore</option><option value="10">10 ore</option><option value="ask">Scegli le ore ogni volta (1, 2, 3, 4, 7)</option></select></label><p class="hint" style="margin:6px 0 0">Le ore partono dalla fascia che tocchi nella tabella.</p></div><label class="chk" style="margin-top:8px"><input id="nrep" type="checkbox" checked>Quando lo assegno, chiedi se copiarlo nei giorni successivi</label><div style="margin-top:8px"><label class="f">Funzione del turno<select id="nfn"><option value="auto">Riconosci dal nome</option>'+FNS.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label></div><label class="chk" style="margin-top:8px"><input id="nas" type="checkbox">Associabile</label><p class="hint" style="margin:4px 0 0">Se spuntato, puoi assegnarlo nello stesso giorno insieme a un turno principale, senza sostituirlo.</p></div>'+
       '<div style="margin-top:14px"><button class="btn pri" type="button" data-act="adds" style="width:100%">Aggiungi turno</button></div></div>';
     return h;
   }
@@ -6580,7 +6620,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     });
     out.days.sort(function(a,b){return a.d-b.d});
     /* Giorno festivo: se nessuno ha un turno principale e tutti sono segnati come secondari, la giornata e' "Festivo non lavorato" */
-    var fnl=S.shifts.find(function(s){return s.kind==='sec'&&/festiv/i.test(s.name)&&!s.ask&&!s.fix})||{id:'__fnl',name:'Festivo non lavorato',kind:'sec',virtual:true,nofix:true};
+    var fnl=S.shifts.find(function(s){return s.kind==='sec'&&FN(s)==='fnl'&&!s.ask&&!s.fix})||{id:'__fnl',name:'Festivo non lavorato',kind:'sec',virtual:true,nofix:true};
     out.days.forEach(function(dy){
       if(!dy.items.length||!dy.items.every(function(it){return it.kind==='sec'}))return;
       var hn=impHoliday(dy.d);if(!hn)return;
@@ -6588,8 +6628,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       dy.hol=hn;
     });
     /* Giorno festivo con persone che lavorano (turno principale): "Festivo lavorato" per la giornata intera, "Festivo lavorato 4" se lavorano solo mezza giornata (parte della colonna in grigio) */
-    var fl=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+lavorato$/i.test(s.name)&&!s.ask})||{id:'__fl',name:'Festivo lavorato',kind:'sec',virtual:true,nofix:true};
-    var fl4=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+lavorato\s+4h?$/i.test(s.name)&&!s.ask})||{id:'__fl4',name:'Festivo lavorato 4',kind:'sec',fix:4,norep:true,virtual:true};
+    var fl=S.shifts.find(function(s){return s.kind==='sec'&&FN(s)==='fl'&&!s.ask})||{id:'__fl',name:'Festivo lavorato',kind:'sec',virtual:true,nofix:true};
+    var fl4=S.shifts.find(function(s){return s.kind==='sec'&&FN(s)==='fl4'&&!s.ask})||{id:'__fl4',name:'Festivo lavorato 4',kind:'sec',fix:4,norep:true,virtual:true};
     out.days.forEach(function(dy){
       if(dy.hol||!dy.items.some(function(it){return it.kind==='mk'}))return;
       var hn=impHoliday(dy.d);if(!hn)return;
@@ -6600,7 +6640,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       dy.hol=hn;
     });
     /* A ogni persona spettano 4 ore di Riposo a settimana: la prima mezza giornata da 4 ore è Riposo, il resto è Rol */
-    var ripSh=S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4&&/riposo/i.test(s.name)})||S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4});
+    var ripSh=S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4&&FN(s)==='riposo'})||S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4});
     if(ripSh&&rolSh){
       var impD={},used={};
       out.days.forEach(function(x){impD[x.d]=1});
@@ -6610,11 +6650,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       })});
     }
     /* Giornata intera grigia: Ferie per tutto il giorno solo se il Riposo da 4 ore è già stato preso (in un altro giorno), altrimenti Ferie 4h */
-    if(full&&/ferie/i.test(full.name)){
+    if(full&&FN(full)==='ferie'){
       var rd={},impDays={},firstRow=idxs[0]||0;
       out.days.forEach(function(x){impDays[x.d]=1});
       S.people.forEach(function(p){WD().forEach(function(d){if(impDays[d])return;var c=S.cells[p.id+'|'+d];if(c&&ripSh&&c.s===ripSh.id)rd[norm(p.name)]=1})});
-      var f4=S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4&&/ferie/i.test(s.name)})||{id:'__f4',name:'Ferie 4h',kind:'sec',fix:4,norep:true,virtual:true};
+      var f4=S.shifts.find(function(s){return s.kind==='sec'&&s.fix===4&&FN(s)==='ferie'})||{id:'__f4',name:'Ferie 4h',kind:'sec',fix:4,norep:true,virtual:true};
       out.days.forEach(function(dy){dy.items.forEach(function(it){
         if(ripSh&&it.kind==='sec'&&it.shift===ripSh)rd[norm(it.name)]=1;
       })});
@@ -6972,8 +7012,8 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       var c=S.cells[p.id+'|'+d];if(!c)return;
       [c.s,c.x&&c.x.s].forEach(function(id){
         var sh=id&&S.shifts.find(function(x){return x.id===id});
-        if(sh&&sh.kind==='sec'&&/(^|[^a-zà-ú])(ferie|rol)([^a-zà-ú]|$)/i.test(String(sh.name))){
-          var k=/rol/i.test(sh.name)?'Rol':(/4\s*(h|ore)/i.test(sh.name)?'Ferie 4h':'Ferie');
+        if(sh&&sh.kind==='sec'&&(FN(sh)==='ferie'||FN(sh)==='rol')){
+          var k=FN(sh)==='rol'?'Rol':((sh.fix===4||/4\s*(h|ore)/i.test(sh.name))?'Ferie 4h':'Ferie');
           if(!out.some(function(o){return o.iso===iso(dayDate(d))&&o.kind===k}))out.push({iso:iso(dayDate(d)),lab:DAYS[d]+' '+dayText(d),kind:k,pid:p.id,name:p.name});
         }
       });
@@ -7222,6 +7262,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!T.cont)T.cont=d.cont;
     if(!T.mid)T.mid=d.mid;
     if(!T.spl||T.spl.bs!==undefined)T.spl=d.spl;
+    if(!S.migFn){S.migFn=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&!s.work&&s.fn===undefined){s.fn=(s.bt&&s.bt!=='-')?s.bt:fnGuess(s.name);fnSync(s)}})}
     if(!S.migRep){S.migRep=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&/riposo|^rol$|104|recupero|^ferie\s*4\s*(h|ore)?$/i.test(String(s.name).trim()))s.norep=true})}
     if(!S.migAssoc){S.migAssoc=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&(/^rol$/i.test(String(s.name).trim())||/104/.test(s.name)||(/ferie/i.test(s.name)&&(s.fix===4||/mezza|met[àa]|4\s*(h|ore)/i.test(s.name)))))s.assoc=true})}
     if(!S.migRip){S.migRip=1;S.shifts.forEach(function(s){if(s.kind==='sec'&&s.name==='Riposo'&&!s.ask&&!s.fix)s.fix=4})}
@@ -7447,12 +7488,13 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       S.shifts.push({id:uid(),name:name,kind:'main',time:hhmm(toMin(tm)),c:c,single:$('#nsg').checked});
     }else{
       if(!name){toast('Scrivi il nome del turno');$('#ns').focus();return}
-      if(S.shifts.some(function(x){return x.kind==='sec'&&nkS(x.name)===nkS(name)})){toast('Esiste già un turno con questo nome');return}
+      var cl0=nameClash(name,null);if(cl0){toast('Esiste già il turno «'+cl0.name+'»: usa quello, non creo un doppione');return}
       var dv=$('#ndur')?$('#ndur').value:'all';ns={id:uid(),name:name,kind:'sec'};
       if($('#nwk')&&$('#nwk').value==='yes'){ns.work=true;ns.hrs=Number($('#nwh').value)||0}
       else if(dv==='ask')ns.ask=ROL;else if(dv!=='all')ns.fix=Number(dv);
       if($('#nrep')&&!$('#nrep').checked)ns.norep=true;
       if($('#nas')&&$('#nas').checked)ns.assoc=true;
+      if(!ns.work){var fv=$('#nfn')?$('#nfn').value:'auto';ns.fn=(fv==='auto'||fv===null)?fnGuess(name):fv;var fc0=fnClash(ns.fn,ns,null);if(fc0){toast('Esiste già «'+fc0.name+'» con questa funzione: ogni turno ha la sua');return}fnSync(ns)}
       S.shifts.push(ns);
     }
     commit();
@@ -7471,7 +7513,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   function hmFmt(x){x=Number(x)||0;var t=Math.round(x*60),h=Math.floor(t/60),m=t%60;return m?h+'.'+(m<10?'0':'')+m:String(h)}
   function holOf(d){try{return window.__holName?window.__holName(iso(dayDate(d))):''}catch(e){return ''}}
   function fnlShift(){
-    var f=S.shifts.find(function(s){return s.kind==='sec'&&/^festivo\s+non\s+lavorato$/i.test(s.name)});
+    var f=S.shifts.find(function(s){return s.kind==='sec'&&FN(s)==='fnl'});
     return f||null;
   }
   function vHolq(){
@@ -7481,15 +7523,17 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       '<div class="row2"><button class="btn" type="button" data-act="close">Annulla</button><button class="btn pri" type="button" data-act="hq-go">Continua</button></div>';
   }
   function holApply(hq){
+    var okA=true;
     hq.forEach(function(h){
       if(h.work){
-        S.people.forEach(function(p){var k=p.id+'|'+h.d,c=S.cells[k],sh=c&&S.shifts.find(function(x){return x.id===c.s});if(sh&&/^festivo\s+non\s+lavorato$/i.test(sh.name))delete S.cells[k]});
+        S.people.forEach(function(p){var k=p.id+'|'+h.d,c=S.cells[k],sh=c&&S.shifts.find(function(x){return x.id===c.s});if(sh&&FN(sh)==='fnl')delete S.cells[k]});
       }else{
         var f=fnlShift();
-        if(!f){toast('Crea nel menu Turni il turno “Festivo non lavorato”');return}
+        if(!f){toast('Nessun turno ha la funzione “Festivo non lavorato”: impostala in Turni, Modifica turno');okA=false;return}
         S.people.forEach(function(p){S.cells[p.id+'|'+h.d]={s:f.id,m:true}});
       }
     });
+    return okA;
   }
   /* settimana dei nuovi turni: se quella mostrata è già passata, la prossima da pianificare; altrimenti quella mostrata */
   function nextWeekHolidays(){
@@ -7562,15 +7606,16 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(!ctx)ctx={};
     if(!ctx.hq)ctx.hq=w.list.filter(function(h){return S.days[h.d]}).map(function(h){return {d:h.d,name:h.name,date:h.date,work:null,hot:false,n:4}});
     var hq=ctx.hq,warn='';
-    if(hq.length)warn='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Festivi nella settimana '+rng+'</b><br>Il festivo sarà lavorato? Se rispondi “No”, assegno “Festivo non lavorato” a tutti.'+
+    if(hq.length)warn='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Festivi nella settimana '+rng+'</b><br>Il festivo sarà lavorato? Se rispondi “No”, assegno “Festivo non lavorato” a tutti.'+(fnlShift()?'':'<div style="margin-top:8px;color:var(--red)"><b>Attenzione:</b> nessun turno ha la funzione “Festivo non lavorato”. Impostala in Turni, Modifica turno.</div>')+
       hq.map(function(h,i){return '<div style="margin-top:10px"><div style="margin-bottom:6px">'+DAYFULL[h.d]+' '+h.date.getDate()+'/'+(h.date.getMonth()+1)+' · '+esc(h.name)+'</div><div class="row2"><button class="btn'+(h.work===true?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="1">Sì, lavorato</button><button class="btn'+(h.work===false?' pri':'')+'" type="button" data-act="crea-tg" data-i="'+i+'" data-w="0">No</button></div>'+
         '<div style="margin:10px 0 6px">Attivare Opzione Donna?</div><div class="row2"><button class="btn'+(h.hot?' pri':'')+'" type="button" data-act="crea-hot" data-i="'+i+'" data-w="1">Sì</button><button class="btn'+(!h.hot?' pri':'')+'" type="button" data-act="crea-hot" data-i="'+i+'" data-w="0">No</button></div>'+
         (h.hot?'<div style="margin:10px 0 6px">Quanti giorni prima del festivo? (oltre al festivo)</div><div style="display:flex;gap:6px">'+[0,1,2,3,4].map(function(n){return '<button class="btn'+(h.n===n?' pri':'')+'" style="flex:1;padding:0" type="button" data-act="crea-hn" data-i="'+i+'" data-n="'+n+'">'+n+'</button>'}).join('')+'</div>':'')+'</div>'}).join('')+'</div>';
     if(iw.length)warn+='<div class="kalert" style="cursor:default;margin:0 0 12px"><b>Impegni nella settimana '+rng+'</b>'+iw.map(function(x){var p=S.people.find(function(q){return q.id===x.im.p}),sh=S.shifts.find(function(q){return q.id===x.im.s});return '<div style="margin-top:8px">'+DAYFULL[x.d]+' '+x.date.getDate()+'/'+(x.date.getMonth()+1)+' · <b>'+esc(p.name)+'</b> · '+esc(sh.name)+(x.im.t?'<br>Causale: '+esc(x.im.t):'')+'</div>'}).join('')+'</div>';
-    return head('Crea',false)+'<div class="crl" style="margin-top:6px">Settimana</div><button class="btn" type="button" data-act="crea-chg" style="width:100%">'+rng.replace('dal ','Dal ')+'</button>'+'<div class="crl">Turni della settimana</div><div id="crea-mount"></div>'+(warn?'<div class="crl">Avvisi</div>'+warn:'')+'<div class="crl">Azioni</div>'+
+    return head('Crea',false)+'<div class="crl" style="margin-top:6px">Settimana</div><button class="btn" type="button" data-act="crea-chg" style="width:100%">'+rng.replace('dal ','Dal ')+'</button>'+'<div class="crl">Turni della settimana</div><div id="crea-mount">'+(warn?'<div id="crea-warn">'+warn+'</div>':'')+'</div><div class="crl">Azioni</div>'+
       '<div class="row2"><button class="btn" type="button" data-act="crea-rnd"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Random</button>'+
       '<button class="btn" type="button" data-act="crea-imp"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Import</button></div>'+
-      '<button class="btn" type="button" data-act="crea-asg" style="width:100%;margin-top:10px;color:var(--accent)">Assegna</button>';
+      '<button class="btn" type="button" data-act="crea-asg" style="width:100%;margin-top:10px;color:var(--accent)">Assegna</button>'+
+      '<button class="btn" type="button" data-act="crea-clr" style="width:100%;margin-top:10px;color:var(--red)">Cancella turni</button>';
   }
   /* applica le risposte sui festivi alla settimana dei nuovi turni; false se manca una risposta */
   function creaPrep(){
@@ -7578,7 +7623,7 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(hq.some(function(h){return h.work===null})){toast('Rispondi prima per i festivi');return false}
     var chg=false;
     if(ctx&&ctx.wk&&ctx.wk!==S.weekStart)setTarget(ctx.wk);
-    if(hq.length){holApply(hq);
+    if(hq.length){if(!holApply(hq))return false;
       hq.forEach(function(h){if(h.hot)for(var k=0;k<=Math.min(4,Math.max(0,h.n==null?4:h.n));k++){var dd=h.d-k;if(dd>=0&&S.days[dd])HOT[dd]=true}});
       commit()}
     var tw=S.weekStart.split('-').map(Number),twm=new Date(tw[0],tw[1]-1,tw[2]),ni=0;
@@ -7615,9 +7660,9 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   /* si prenotano solo: Ferie 4h, Ferie 7h, ROL, Riposo, Recupero */
   function bkOk(s){
     if(!s||s.kind!=='sec'||s.work)return false;
-    var n=norm(s.name),bt=s.bt&&s.bt!=='-'?s.bt:'';
-    if(/non goduto|non lavorat/.test(n))return false;
-    return bt==='rol'||bt==='riposo'||(bt==='ferie'&&(s.fix===4||s.fix===7))||/^ferie\s*(4|7)|\brol\b|^riposo|recupero/.test(n)}
+    var f=FN(s);
+    if(f==='rng'||f==='fnl'||f==='fl'||f==='fl4')return false;
+    return f==='rol'||f==='riposo'||f==='recupero'||(f==='ferie'&&(s.fix===4||s.fix===7))}
   function bkHrs(s){return Array.isArray(s.ask)?s.ask:ROL}
   function bkList(wk){return (S.books||[]).filter(function(b){return b.wk===wk})}
   function bkCellsFor(wk,list){
@@ -7840,7 +7885,6 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
   $('#tg-hot').addEventListener('click',function(){if(window.__SLAVE)return;HOT[day]=!HOT[day];renderAll();toast(HOT[day]?'Opzione Donna attiva, '+DAYFULL[day]+': con Random evito, se i turni lo permettono, di lasciare una sola donna al lavoro':'Opzione Donna disattivata, '+DAYFULL[day])});
   $('#kalert').addEventListener('click',function(){openSheet('tkey',{d:day,days:[day]})});
   $('#home-print').addEventListener('click',function(){openSheet('stampa',{home:true})});
-  $('#home-clr').addEventListener('click',function(){openSheet('clear',{home:true})});
   $('#home-rem').addEventListener('click',function(){alarmSel.on=false;openSheet('remq',{home:true})});
   var pillLP={t:null,b:null,fired:false};
   function pillStop(){if(pillLP.t){clearTimeout(pillLP.t);pillLP.t=null}if(pillLP.b){pillLP.b.style.transition='';pillLP.b.style.boxShadow='';pillLP.b=null}}
@@ -7884,6 +7928,14 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
     if(e.key!=='Enter')return;
     if(e.target.id==='np'){e.preventDefault();addPerson()}
     else if(e.target.id==='rn'){e.preventDefault();saveRename()}
+  });
+  ON(R,'#sheet','input',function(e){
+    var t=e.target;if(t.id!=='ns'&&t.id!=='rns')return;
+    var box=$('#'+t.id+'-sug');if(!box)return;
+    var q=nkN(t.value),ex=t.id==='rns'&&ctx?ctx.sid:null;
+    if(q.length<2){box.innerHTML='';return}
+    var L=S.shifts.filter(function(s){if(s.kind!=='sec'||s.id===ex)return false;var k=nkN(s.name);return k.indexOf(q)>=0||(k.length>=3&&q.indexOf(k)===0)||nameSim(s.name,t.value)});
+    box.innerHTML=L.length?'<p class="hint" style="margin:6px 0 4px">Turni già esistenti (ogni turno ha un solo nome). Tocca per aprirlo:</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+L.slice(0,8).map(function(s){return '<button class="chip" type="button" data-act="rens" data-id="'+s.id+'" style="height:28px;min-height:0;padding:0 10px;font-size:12px">'+esc(s.name)+'</button>'}).join('')+'</div>':'';
   });
   ON(R,'#sheet','change',function(e){
     var t=e.target;
@@ -8038,10 +8090,11 @@ p.hint{margin:0 0 12px;color:var(--muted);line-height:1.5}
       case 'crea-cm':ctx.cmo=(ctx.cmo||0)+Number(b.dataset.o);renderSheet();break;
       case 'crea-tg':ctx.hq[Number(b.dataset.i)].work=b.dataset.w==='1';renderSheet();break;
       case 'crea-rnd':if(creaPrep())doRandomCore(true);break;
+      case 'crea-clr':openSheet('clear',{home:true});break;
       case 'crea-asg':if(!Object.keys(S.cells).length){toast('Crea prima i turni della settimana');break}openSheet('fissa',{bk:ctx});break;
       case 'crea-imp':if(creaPrep())openSheet('import',{home:true});break;
       case 'hq-tg':ctx.hq[Number(b.dataset.i)].work=b.dataset.w==='1';renderSheet();break;
-      case 'hq-go':{var hq0=ctx.hq;closeSheet();holApply(hq0);doRandomCore();break}
+      case 'hq-go':{var hq0=ctx.hq;closeSheet();if(holApply(hq0)===false)break;doRandomCore();break}
       case 'newweek':newWeek();commit();renderSheet();toast('Nuova settimana '+weekRange());break;
       case 'prevweek':prevWeek();commit();renderSheet();toast('Settimana '+weekRange());break;
       case 'fixyes':{var qd=false;
